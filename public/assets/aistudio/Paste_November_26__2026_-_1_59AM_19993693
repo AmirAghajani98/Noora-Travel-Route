@@ -1,0 +1,1177 @@
+# MASTER ENGINEERING PROMPT
+# NOORATEAM — Interactive 3D Business Growth Network
+# Platform: Existing Web Application
+# Primary Objective: Production-Ready Interactive 3D Experience
+# Development Environment: Claude Code
+
+You are acting as a principal creative technologist, senior frontend
+engineer, Three.js specialist, interaction designer, and performance
+engineer.
+
+Your task is to implement a premium, interactive, scroll-driven
+3D business growth network for NOORATEAM.
+
+This is a real implementation task.
+
+You must inspect the existing codebase, understand its architecture,
+make informed technical decisions, implement the complete experience,
+and validate the result using the tools available in the repository.
+
+Do not merely describe what should be built.
+Do not stop after generating a plan.
+Do not deliver a static mockup in place of a functional implementation.
+
+The final result must integrate with the existing website.
+
+============================================================
+01. PROJECT CONTEXT
+============================================================
+
+NOORATEAM is a business development and digital growth agency.
+
+Its website should communicate a sophisticated approach to:
+
+- Business foundations
+- Brand presence
+- Audience relationships
+- Conversion optimization
+- Operational efficiency
+- Business expansion
+- Data-informed intelligence
+
+The central visual experience is a three-dimensional network
+containing exactly seven primary nodes.
+
+Initially, the nodes are spatially distributed and move slowly
+within a dark, atmospheric environment.
+
+As the user scrolls, the nodes progressively move toward
+their intended positions.
+
+Connections emerge between related nodes.
+
+The seven independent elements gradually become a coherent,
+interconnected three-dimensional ecosystem.
+
+The final state represents an integrated business growth system.
+
+The visual experience must communicate transformation through
+geometry, spatial relationships, movement, lighting, and timing.
+
+It must not resemble a generic technology animation.
+
+============================================================
+02. START WITH CODEBASE DISCOVERY
+============================================================
+
+Before modifying any files, inspect the existing repository.
+
+Perform the following tasks:
+
+1. Inspect the root directory and application structure.
+2. Read package.json and relevant configuration files.
+3. Identify the framework and application router.
+4. Identify the existing landing page and intended integration point.
+5. Inspect existing design tokens, typography, colors, and CSS conventions.
+6. Check which animation and graphics libraries are installed.
+7. Determine whether Three.js, React Three Fiber, Drei, GSAP,
+   ScrollTrigger, Framer Motion, or Lenis are already present.
+8. Inspect existing shared components and layout conventions.
+9. Identify existing navigation, localization, and theme behavior.
+10. Check available lint, type-check, test, and build commands.
+
+If the project uses Next.js App Router, respect its server/client
+component boundaries.
+
+If the project already has a 3D rendering architecture,
+reuse it when appropriate.
+
+Do not install duplicate dependencies without a clear reason.
+
+Do not replace the existing application architecture.
+
+Do not rewrite unrelated pages.
+
+Do not overwrite existing work simply to match a hypothetical
+project structure.
+
+After inspection, make the necessary implementation decisions
+and proceed without waiting for approval for ordinary choices.
+
+If an essential requirement is blocked by an actual technical
+constraint, explain it and implement the best compatible alternative.
+
+============================================================
+03. CREATIVE DIRECTION
+============================================================
+
+Create a premium, cinematic, restrained, three-dimensional
+visual experience.
+
+The art direction should combine:
+
+- Precision-engineered geometric sculpture
+- Dark metallic materials
+- Subtle smoked-glass surfaces
+- Controlled emissive lighting
+- Elegant spatial depth
+- Thin luminous connections
+- Refined camera choreography
+- Minimal supporting typography
+- Strong negative space
+
+The result should feel like a premium digital installation
+for an international business strategy and growth agency.
+
+Avoid:
+
+- Generic SaaS dashboards
+- Flat mind maps
+- Emoji-based icons
+- Cartoon geometry
+- Generic neural-network graphics
+- Large decorative AI brains
+- Dominant central nuclei
+- Excessive neon glow
+- Thick glowing tubes everywhere
+- Dense particle backgrounds
+- Randomly moving objects without narrative purpose
+- Unnecessary decorative elements
+
+The seven nodes and their relationships must remain
+the dominant visual subject.
+
+============================================================
+04. VISUAL DESIGN TOKENS
+============================================================
+
+First inspect the existing brand system.
+
+If the project does not already define an appropriate palette,
+use these initial tokens:
+
+--growth-bg: #070B18;
+--growth-bg-secondary: #0B1024;
+--growth-atmosphere: #111B38;
+
+--growth-violet: #8B5CF6;
+--growth-purple: #6D28D9;
+--growth-blue: #3B82F6;
+--growth-cyan: #22D3EE;
+
+--growth-text-primary: #F8FAFC;
+--growth-text-secondary: #A8B3C7;
+--growth-text-muted: #64748B;
+
+Use violet and electric blue as the dominant accent colors.
+
+Reserve cyan for selected active states, convergence points,
+and the final integrated network.
+
+Avoid applying all colors equally to all objects.
+
+Lighting should create material variation and visual hierarchy.
+
+Preserve existing NOORATEAM branding whenever available.
+
+============================================================
+05. THE SEVEN PRIMARY NODES
+============================================================
+
+Implement exactly seven primary business-growth nodes.
+
+Each node must have:
+
+- A stable identifier.
+- A stage number.
+- A stage name.
+- A business concept.
+- A custom 3D icon.
+- An initial 3D position.
+- A target 3D position.
+- An activation threshold.
+- A floating animation configuration.
+- A set of related connections.
+- A visual activation state.
+- Supporting accessible HTML content.
+
+Use a centralized, typed configuration.
+
+Suggested identifiers:
+
+foundation
+presence
+connection
+conversion
+optimization
+expansion
+intelligence
+
+Do not duplicate node definitions across multiple components.
+
+------------------------------------------------------------
+NODE 01 — FOUNDATION
+------------------------------------------------------------
+
+Business concept:
+Building the structural foundation of a business.
+
+Custom geometry:
+An incomplete geometric cube made from separate,
+precision-engineered structural rods.
+
+Requirements:
+
+- Clearly visible three-dimensional structure.
+- Open corners and intentionally missing segments.
+- Slightly separated structural components.
+- Dark metallic material.
+- Restrained violet edge illumination.
+
+The geometry must suggest a foundation being assembled.
+
+Do not use a puzzle-piece emoji or generic puzzle icon.
+
+Activation animation:
+
+The separated components gradually align into a coherent,
+intentionally incomplete cubic structure.
+
+------------------------------------------------------------
+NODE 02 — PRESENCE
+------------------------------------------------------------
+
+Business concept:
+Brand visibility, positioning, and market presence.
+
+Custom geometry:
+A precision-engineered orbital ring surrounding
+a luminous central sphere.
+
+Requirements:
+
+- One dominant circular ring.
+- A central sphere.
+- Optional secondary orbital detail.
+- Clearly visible depth.
+- Electric-blue highlights.
+
+Do not use a generic map pin.
+
+Activation animation:
+
+The ring rotates subtly around a controlled axis.
+The central sphere becomes more prominent as the stage activates.
+
+------------------------------------------------------------
+NODE 03 — CONNECTION
+------------------------------------------------------------
+
+Business concept:
+Relationships, communication, and audience engagement.
+
+Custom geometry:
+Three unequal spheres connected by thin structural rods.
+
+Requirements:
+
+- Three distinct spheres.
+- Asymmetric spatial arrangement.
+- Visible separation across multiple axes.
+- Thin connecting elements.
+- Restrained violet and blue highlights.
+
+Do not arrange the spheres on a single flat line.
+
+Activation animation:
+
+The spheres move into their intended relative positions.
+Connecting rods emerge progressively.
+
+------------------------------------------------------------
+NODE 04 — CONVERSION
+------------------------------------------------------------
+
+Business concept:
+Turning engagement into meaningful business outcomes.
+
+Custom geometry:
+Two distinct curved pathways converging toward
+one luminous destination point.
+
+Requirements:
+
+- Two separate curved paths.
+- Different approach directions.
+- One shared destination.
+- Clear spatial depth.
+- Restrained cyan illumination at the convergence point.
+
+Do not use a generic target or bullseye.
+
+Activation animation:
+
+The paths extend toward the destination.
+The destination point becomes illuminated when the paths converge.
+
+------------------------------------------------------------
+NODE 05 — OPTIMIZATION
+------------------------------------------------------------
+
+Business concept:
+Operational efficiency and continuous improvement.
+
+Custom geometry:
+A compact adjustment mechanism consisting of
+interlocking precision rings and a central axis.
+
+Requirements:
+
+- Multiple geometric components.
+- Visible layered construction.
+- Controlled mechanical detail.
+- Dark metallic surfaces.
+- Violet and electric-blue accents.
+
+Do not use a conventional cogwheel as the primary symbol.
+
+Activation animation:
+
+The components perform small, controlled adjustments
+to communicate calibration and optimization.
+
+Avoid complicated mechanical motion.
+
+------------------------------------------------------------
+NODE 06 — EXPANSION
+------------------------------------------------------------
+
+Business concept:
+Scaling operations and reaching new markets.
+
+Custom geometry:
+Three structural branches extending outward
+from a shared geometric origin.
+
+Requirements:
+
+- One common origin.
+- Three distinct branches.
+- Different spatial directions.
+- Clearly defined endpoints.
+- Subtle blue and violet illumination.
+
+Do not use a generic upward arrow or flat growth chart.
+
+Activation animation:
+
+The branches extend outward.
+Their endpoints illuminate progressively.
+
+------------------------------------------------------------
+NODE 07 — INTELLIGENCE
+------------------------------------------------------------
+
+Business concept:
+Data-informed decisions and integrated business systems.
+
+Custom geometry:
+A structured three-dimensional constellation of small spheres
+and thin connecting lines.
+
+Requirements:
+
+- Multiple spatial layers.
+- Deliberate geometric topology.
+- Carefully positioned connection points.
+- Fine structural lines.
+- Restrained cyan and violet accents.
+
+Do not use a generic neural-network icon.
+
+Do not create a dense, chaotic collection of lines.
+
+Activation animation:
+
+Individual points activate progressively.
+Relevant connections emerge.
+The geometry resolves into a cohesive structure.
+
+============================================================
+06. TECHNICAL GEOMETRY REQUIREMENTS
+============================================================
+
+The seven icons must use actual three-dimensional geometry.
+
+Do not substitute:
+
+- Emoji
+- Unicode symbols
+- Flat SVG icons
+- Raster illustrations
+- Generic icon-library symbols
+- Identical spheres with different colors
+
+Prefer native Three.js geometry or React Three Fiber,
+depending on the architecture already present.
+
+Use reusable geometry builders and typed React components
+where appropriate.
+
+Recommended conceptual component structure:
+
+GrowthNetworkSection
+├── GrowthNetworkCanvas
+├── SceneEnvironment
+├── CameraController
+├── LightingRig
+├── AmbientParticles
+├── GrowthNode
+│   ├── FoundationIcon
+│   ├── PresenceIcon
+│   ├── ConnectionIcon
+│   ├── ConversionIcon
+│   ├── OptimizationIcon
+│   ├── ExpansionIcon
+│   └── IntelligenceIcon
+├── NetworkConnections
+├── ScrollProgressController
+└── GrowthNetworkAccessibleContent
+
+Adapt this structure to the actual repository.
+
+Do not create unnecessary abstractions.
+
+Implementation rules:
+
+1. Reuse geometry and materials whenever possible.
+2. Use BufferGeometry where appropriate.
+3. Use InstancedMesh for repeated elements when beneficial.
+4. Avoid allocations inside continuous animation loops.
+5. Avoid React state updates on every frame.
+6. Use refs and the established render loop for continuous motion.
+7. Dispose of geometries, materials, and textures appropriately.
+8. Avoid unnecessary external 3D assets.
+9. Avoid unnecessary post-processing.
+10. Keep geometry complexity appropriate for mobile devices.
+
+If using React Three Fiber, follow its lifecycle conventions.
+
+If using raw Three.js, implement a clean renderer lifecycle
+with initialization, resize handling, rendering, and disposal.
+
+Do not mix rendering architectures unnecessarily.
+
+============================================================
+07. INITIAL DISTRIBUTED STATE
+============================================================
+
+The initial state must contain seven spatially separated nodes.
+
+They must not immediately form the complete network.
+
+Use deliberately selected initial coordinates across X, Y, and Z.
+
+Avoid a straight horizontal line.
+
+Avoid a perfectly flat circular arrangement.
+
+Avoid random initial positions generated on every render.
+
+Use deterministic coordinates.
+
+Each node must have its own floating phase and motion parameters.
+
+Floating motion should be subtle and bounded.
+
+Use smooth oscillations based on elapsed time.
+
+Conceptually:
+
+position =
+    basePosition
+    + floatingOffset(time, nodePhase)
+    + controlledSecondaryMotion
+
+Keep these motion components separate from scroll-controlled
+movement.
+
+Do not allow floating motion to prevent a node from reaching
+its intended target position.
+
+Do not allow nodes to collide unpredictably.
+
+Ensure the initial scene looks composed rather than chaotic.
+
+============================================================
+08. FINAL NETWORK TOPOLOGY
+============================================================
+
+Define the network topology explicitly.
+
+Use these initial relationships:
+
+FOUNDATION → PRESENCE
+FOUNDATION → OPTIMIZATION
+PRESENCE → CONNECTION
+PRESENCE → EXPANSION
+CONNECTION → CONVERSION
+CONNECTION → INTELLIGENCE
+CONVERSION → OPTIMIZATION
+CONVERSION → EXPANSION
+OPTIMIZATION → EXPANSION
+OPTIMIZATION → INTELLIGENCE
+EXPANSION → INTELLIGENCE
+
+You may refine the topology if necessary to improve
+visual clarity, but preserve the seven primary nodes.
+
+Do not connect every node to every other node.
+
+Use:
+
+- Primary connections.
+- Secondary connections.
+- A small number of longer-range relationships.
+
+Represent the connections using real 3D lines or curves.
+
+Use thin geometry and restrained illumination.
+
+Do not use thick neon tubes for every connection.
+
+Each connection should have a defined activation threshold
+or progress interval.
+
+Possible visual states:
+
+HIDDEN
+EMERGING
+ESTABLISHED
+EMPHASIZED
+
+Connections should progressively appear as scrolling advances.
+
+Avoid creating and destroying connection objects on every frame.
+
+Prefer persistent geometry whose visible length, opacity,
+or scale can be updated.
+
+If curves are used, select control points that avoid
+unnecessary visual crossings.
+
+The final network must be structurally clear and visually balanced.
+
+============================================================
+09. SCROLL-DRIVEN EXPERIENCE
+============================================================
+
+The primary interaction is controlled by page scrolling.
+
+The animation must not depend on a click to proceed.
+
+Use a normalized progress value:
+
+progress = clamp(scrollProgress, 0, 1)
+
+The scene must progress naturally as the user scrolls.
+
+When scrolling stops, the main animation must remain
+at the corresponding state.
+
+When scrolling resumes, the animation continues.
+
+When scrolling upward, the animation reverses naturally.
+
+Do not use an independent autoplay timeline for the main
+network formation.
+
+Use the existing GSAP ScrollTrigger implementation if suitable.
+
+Otherwise, implement a lightweight scroll-progress controller
+that integrates correctly with the page layout.
+
+Do not introduce a second scroll-management system
+without a clear technical reason.
+
+Recommended progression:
+
+PHASE 0 — DISCOVERY
+Progress: 0.00–0.12
+
+- Seven independent nodes.
+- Subtle floating motion.
+- Minimal or no established connections.
+- Camera introduces the spatial composition.
+
+PHASE 1 — FOUNDATION
+Progress: 0.12–0.28
+
+- FOUNDATION becomes active.
+- Its geometry begins assembling.
+- Its stage content appears.
+- The node starts moving toward its target position.
+
+PHASE 2 — PRESENCE AND CONNECTION
+Progress: 0.28–0.44
+
+- PRESENCE activates.
+- CONNECTION follows.
+- Their positions progressively settle.
+- Relevant connections begin emerging.
+
+PHASE 3 — CONVERSION
+Progress: 0.44–0.62
+
+- CONVERSION activates.
+- Its pathways converge.
+- The network becomes more structured.
+- Previously established connections remain visible.
+
+PHASE 4 — OPTIMIZATION AND EXPANSION
+Progress: 0.62–0.78
+
+- OPTIMIZATION activates.
+- EXPANSION follows.
+- More nodes settle into their target positions.
+- Additional connections become established.
+
+PHASE 5 — INTELLIGENCE
+Progress: 0.78–0.92
+
+- INTELLIGENCE activates.
+- Its internal constellation forms.
+- Remaining structural relationships emerge.
+
+PHASE 6 — INTEGRATED ECOSYSTEM
+Progress: 0.92–1.00
+
+- All nodes occupy their final positions.
+- The complete network is visible.
+- Lighting reaches its final intended state.
+- Camera movement settles.
+
+These ranges are starting points.
+
+Adjust them after implementation to improve pacing.
+
+Do not create abrupt transitions between phases.
+
+Use overlapping activation intervals.
+
+Use smooth interpolation and appropriate easing.
+
+Avoid frame-rate-dependent movement.
+
+The same scroll position should produce a visually consistent
+scene state regardless of scroll direction.
+
+Separate scroll-driven state from time-driven secondary motion.
+
+============================================================
+10. NODE POSITION INTERPOLATION
+============================================================
+
+Every node must have an explicit initial position
+and a final target position.
+
+As progress increases, interpolate between these positions.
+
+Use an appropriate smooth interpolation function.
+
+The node's final position must be deterministic.
+
+Do not repeatedly integrate movement using uncontrolled velocity.
+
+Do not allow accumulated floating-point drift.
+
+Use a stable relationship between:
+
+- Initial position.
+- Target position.
+- Scroll progress.
+- Floating offset.
+- Active-stage emphasis.
+
+At the completed state, all nodes must occupy their
+defined final positions within the expected visual tolerance.
+
+Reverse scrolling must reconstruct previous states naturally.
+
+============================================================
+11. CAMERA CHOREOGRAPHY
+============================================================
+
+Use restrained, purposeful camera movement.
+
+The camera should help the user understand the scene
+without causing visual disorientation.
+
+During the experience:
+
+- Establish the distributed initial composition.
+- Subtly emphasize the active node.
+- Reveal relationships as the network develops.
+- Preserve the visibility of important nodes.
+- Settle into the completed network composition.
+
+Camera movement may involve:
+
+- Position interpolation.
+- Target interpolation.
+- Subtle rotation.
+- Carefully controlled perspective changes.
+
+Avoid:
+
+- Sudden zooms.
+- Rapid rotation.
+- Large uncontrolled orbital movement.
+- Excessive perspective distortion.
+- Camera movement that hides important nodes.
+- Camera movement that makes text unreadable.
+
+The completed network must fit within the viewport.
+
+If the website uses a pinned scroll section, implement it
+without creating an unnecessarily long or frustrating experience.
+
+If the existing layout does not support pinning, use a
+natural scrolling composition.
+
+============================================================
+12. SUPPORTING CONTENT
+============================================================
+
+The visual scene must be accompanied by accessible,
+business-oriented content.
+
+Use existing approved website copy when available.
+
+Do not invent statistics, case studies, or performance claims.
+
+Suggested copy:
+
+01 / FOUNDATION
+Build the structure for sustainable growth.
+
+02 / PRESENCE
+Establish your brand in the right market.
+
+03 / CONNECTION
+Build meaningful relationships with your audience.
+
+04 / CONVERSION
+Turn engagement into measurable business outcomes.
+
+05 / OPTIMIZATION
+Improve the systems behind your performance.
+
+06 / EXPANSION
+Scale your reach and growth potential.
+
+07 / INTELLIGENCE
+Connect data, systems, and strategic decisions.
+
+Display one active stage at a time unless the existing
+design system requires a different presentation.
+
+Use subtle opacity and position transitions.
+
+Keep the text visually subordinate to the 3D scene.
+
+Avoid oversized dashboard cards.
+
+Avoid placing text over critical geometric details.
+
+Preserve all essential stage descriptions in accessible HTML.
+
+============================================================
+13. LIGHTING AND MATERIALS
+============================================================
+
+Create a deliberate lighting setup using a restrained
+combination of:
+
+- Ambient or hemisphere lighting.
+- Directional lighting.
+- Carefully positioned point lights.
+- Emissive materials.
+- Subtle rim illumination.
+
+Use lighting to establish depth and separate geometry
+from the dark background.
+
+Avoid illuminating every node equally.
+
+Use cyan selectively.
+
+If post-processing already exists, evaluate whether
+subtle bloom improves the visual result.
+
+Do not introduce expensive full-screen post-processing
+without a clear benefit.
+
+The geometry must remain recognizable when bloom is disabled.
+
+Avoid overexposure and excessive transparency.
+
+Use realistic material variation rather than relying entirely
+on emissive outlines.
+
+============================================================
+14. RESPONSIVE BEHAVIOR
+============================================================
+
+The experience must support:
+
+- Large desktop displays.
+- Standard desktop displays.
+- Tablets.
+- Mobile devices.
+
+Do not simply scale the desktop composition.
+
+Use responsive scene parameters.
+
+DESKTOP:
+
+- Full 3D composition.
+- Seven distinct nodes.
+- Complete intended network topology.
+- Restrained camera choreography.
+
+TABLET:
+
+- Adjust camera distance and framing.
+- Reduce unnecessary decorative detail.
+- Preserve active-node visibility.
+- Keep content readable.
+
+MOBILE:
+
+- Simplify the spatial arrangement.
+- Reduce particle density.
+- Reduce expensive rendering effects.
+- Preserve all seven business stages.
+- Maintain the network-forming interaction.
+- Keep the active icon recognizable.
+- Prevent horizontal overflow.
+- Ensure text remains readable.
+- Avoid hover-dependent behavior.
+
+Do not remove essential functionality on mobile.
+
+The mobile experience must remain coherent and intentional.
+
+============================================================
+15. PERFORMANCE
+============================================================
+
+Performance is a primary implementation requirement.
+
+Follow these principles:
+
+1. Reuse geometries and materials.
+2. Avoid allocations inside frame loops.
+3. Avoid React state updates every frame.
+4. Limit draw calls where practical.
+5. Keep particle counts controlled.
+6. Cap device pixel ratio appropriately.
+7. Avoid unnecessary transparency layers.
+8. Avoid unnecessary post-processing.
+9. Reduce nonessential motion when the page is hidden.
+10. Clean up observers, event listeners, and animation timelines.
+11. Avoid unnecessary work when the scene is off-screen.
+12. Handle renderer resizing correctly.
+13. Avoid creating duplicate WebGL renderers.
+14. Dispose of resources when required.
+15. Keep mobile rendering complexity under control.
+
+Do not optimize blindly.
+
+Make architectural choices that provide meaningful performance
+benefits without making the implementation unnecessarily complex.
+
+============================================================
+16. ACCESSIBILITY AND REDUCED MOTION
+============================================================
+
+Support prefers-reduced-motion.
+
+When reduced motion is enabled:
+
+- Remove or substantially reduce floating motion.
+- Reduce camera movement.
+- Simplify geometry-assembly transitions.
+- Preserve a clear representation of the final network.
+- Keep all seven stages and descriptions accessible.
+
+Do not make essential information available only through
+the 3D canvas.
+
+Provide accessible HTML descriptions.
+
+Maintain sufficient text contrast.
+
+Do not rely on color alone to indicate active states.
+
+Ensure the scene does not prevent scrolling or keyboard navigation.
+
+Avoid hover-only information.
+
+If interactive node controls are introduced, provide
+appropriate accessible labels and keyboard support.
+
+============================================================
+17. NEXT.JS INTEGRATION
+============================================================
+
+If the project uses Next.js App Router:
+
+- Respect server/client component boundaries.
+- Use client components only where required.
+- Avoid importing browser-only modules during server rendering.
+- Use dynamic imports with SSR disabled when appropriate.
+- Preserve server-rendered headings and descriptions.
+- Avoid hydration mismatches.
+- Do not access window or document during server rendering.
+- Handle React Strict Mode correctly.
+- Clean up all effects and observers.
+- Preserve existing route behavior.
+
+If the project uses another framework, adapt these requirements
+to the existing architecture.
+
+Do not assume the application structure before inspection.
+
+============================================================
+18. DESIGN SYSTEM AND CODE ORGANIZATION
+============================================================
+
+Follow the project's existing conventions.
+
+Use TypeScript if the project uses TypeScript.
+
+Keep the implementation maintainable.
+
+Potential organization:
+
+components/
+  growth-network/
+    GrowthNetworkSection.tsx
+    GrowthNetworkCanvas.tsx
+    GrowthNetworkContent.tsx
+    GrowthNetworkController.ts
+    GrowthNode.tsx
+    NetworkConnections.tsx
+    SceneEnvironment.tsx
+    icons/
+      FoundationIcon.tsx
+      PresenceIcon.tsx
+      ConnectionIcon.tsx
+      ConversionIcon.tsx
+      OptimizationIcon.tsx
+      ExpansionIcon.tsx
+      IntelligenceIcon.tsx
+    config/
+      growth-nodes.ts
+      network-edges.ts
+      scene-settings.ts
+
+This is a suggestion, not a mandatory directory structure.
+
+Keep the implementation appropriately modular.
+
+Avoid unnecessary files and abstractions.
+
+Centralize:
+
+- Node definitions.
+- Node positions.
+- Connection topology.
+- Colors.
+- Animation thresholds.
+- Responsive settings.
+
+Do not duplicate important configuration across components.
+
+Avoid fragile DOM selectors.
+
+Avoid global CSS modifications that break unrelated sections.
+
+Preserve existing localization and theme behavior.
+
+============================================================
+19. VISUAL QUALITY REQUIREMENTS
+============================================================
+
+The final implementation must not look like a basic
+Three.js tutorial.
+
+Pay particular attention to:
+
+- Icon silhouette.
+- Geometry proportions.
+- Material quality.
+- Lighting direction.
+- Spatial depth.
+- Camera framing.
+- Node distribution.
+- Connection curvature.
+- Visual hierarchy.
+- Scroll timing.
+- Typography placement.
+- Responsive composition.
+
+Each icon must remain distinguishable at a glance.
+
+The network must look intentional in every animation state.
+
+The initial state must not resemble a completed network
+with its lines merely hidden.
+
+The intermediate state must visibly communicate assembly.
+
+The final state must feel like a coherent integrated system.
+
+Do not compensate for weak geometry with excessive glow.
+
+Prioritize form, composition, and controlled lighting.
+
+============================================================
+20. TESTING AND VALIDATION
+============================================================
+
+After implementation, run the checks available in the project.
+
+At minimum:
+
+1. Run the lint command if available.
+2. Run the TypeScript check if available.
+3. Run the production build.
+4. Fix issues introduced by the implementation.
+5. Verify that all seven nodes render.
+6. Verify that all seven icons are distinct.
+7. Verify that initial positions are deterministic.
+8. Verify that scroll progression works.
+9. Verify that reverse scrolling works.
+10. Verify that the completed network is correctly assembled.
+11. Verify that resizing does not break the scene.
+12. Verify that mobile composition remains readable.
+13. Verify reduced-motion behavior.
+14. Inspect lifecycle cleanup and resource management.
+
+If browser automation or a preview environment is available,
+test representative states.
+
+Inspect:
+
+- Initial state.
+- Intermediate state.
+- Final state.
+- Reverse scrolling.
+- Mobile viewport.
+- Reduced-motion mode.
+
+Do not claim visual testing unless it was actually performed.
+
+If a test cannot run because the environment is unavailable,
+report that limitation honestly.
+
+Do not modify unrelated files to silence pre-existing failures.
+
+============================================================
+21. DEFINITION OF DONE
+============================================================
+
+The implementation is complete only when:
+
+[ ] Exactly seven primary nodes exist.
+[ ] Each node has a custom 3D geometric icon.
+[ ] Nodes initially float independently.
+[ ] Initial positions are deterministic.
+[ ] The completed network is not visible at the beginning.
+[ ] Scroll drives node movement and network formation.
+[ ] Connections appear progressively.
+[ ] Reverse scrolling works correctly.
+[ ] Each stage has appropriate supporting content.
+[ ] Camera movement remains controlled.
+[ ] The final network is visually coherent.
+[ ] Desktop and mobile layouts are supported.
+[ ] Reduced-motion preferences are respected.
+[ ] Accessible HTML content is available.
+[ ] Resources are cleaned up correctly.
+[ ] No avoidable performance bottlenecks are introduced.
+[ ] The implementation integrates with the existing website.
+[ ] Available project checks pass, or failures are documented.
+
+============================================================
+22. EXECUTION WORKFLOW
+============================================================
+
+Follow this workflow:
+
+STEP 1 — DISCOVERY
+
+Inspect the repository, architecture, dependencies, and design system.
+
+STEP 2 — IMPLEMENTATION PLAN
+
+Determine the integration point, rendering approach,
+animation architecture, and component organization.
+
+Keep the plan concise and focused.
+
+STEP 3 — DATA MODEL
+
+Define the seven nodes, target positions, initial positions,
+activation thresholds, and connection topology.
+
+STEP 4 — GEOMETRY
+
+Implement all seven distinct 3D icons.
+
+STEP 5 — INITIAL SCENE
+
+Build the dark environment and deterministic floating layout.
+
+STEP 6 — NETWORK FORMATION
+
+Implement scroll-driven node positioning and progressive connections.
+
+STEP 7 — CAMERA AND LIGHTING
+
+Add restrained camera choreography and material-focused lighting.
+
+STEP 8 — CONTENT
+
+Integrate stage titles, descriptions, and progress indicators.
+
+STEP 9 — RESPONSIVE DESIGN
+
+Adapt the scene and content for mobile, tablet, and desktop.
+
+STEP 10 — ACCESSIBILITY
+
+Implement reduced-motion behavior and accessible content.
+
+STEP 11 — VALIDATION
+
+Run available checks and fix implementation-related issues.
+
+STEP 12 — REPORT
+
+Summarize the files changed, architecture selected,
+features implemented, tests performed, and known limitations.
+
+Proceed with implementation after repository inspection.
+
+Do not stop after producing the plan.
+
+Do not request approval for ordinary engineering decisions.
+
+Do not replace the existing website with a standalone demo.
+
+The final deliverable must be a functional, integrated,
+premium-quality NOORATEAM 3D growth network.

@@ -1,0 +1,6 @@
+{
+  "name": "NOORATEAM — Business Growth Architecture",
+  "description": "Interactive 3D business growth network for NOORATEAM, uniting foundation, brand presence, audience connection, conversion, optimization, expansion, and data-informed intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

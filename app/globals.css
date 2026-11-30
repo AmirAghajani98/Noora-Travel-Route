@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-display: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
+  --font-sans: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
+  --font-latin: var(--font-latin), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+
+  --color-growth-bg: var(--growth-bg);
+  --color-growth-bg-secondary: var(--growth-bg-secondary);
+  --color-growth-atmosphere: var(--growth-atmosphere);
+  --color-growth-violet: var(--growth-violet);
+  --color-growth-purple: var(--growth-purple);
+  --color-growth-blue: var(--growth-blue);
+  --color-growth-cyan: var(--growth-cyan);
+  --color-growth-text-primary: var(--growth-text-primary);
+  --color-growth-text-secondary: var(--growth-text-secondary);
+  --color-growth-text-muted: var(--growth-text-muted);
+}
+
+:root {
+  --growth-bg: #070B18;
+  --growth-bg-secondary: #0B1024;
+  --growth-atmosphere: #111B38;
+
+  --growth-violet: #8B5CF6;
+  --growth-purple: #6D28D9;
+  --growth-blue: #3B82F6;
+  --growth-cyan: #22D3EE;
+
+  --growth-text-primary: #F8FAFC;
+  --growth-text-secondary: #A8B3C7;
+  --growth-text-muted: #64748B;
+
+  --journey-bg: #070B18;
+  --journey-bg-secondary: #0B1024;
+  --journey-atmosphere: #111B38;
+  --journey-violet: #8B5CF6;
+  --journey-purple: #6D28D9;
+  --journey-blue: #3B82F6;
+  --journey-cyan: #22D3EE;
+  --journey-white: #F8FAFC;
+  --journey-text: #A8B3C7;
+  --journey-muted: #64748B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
