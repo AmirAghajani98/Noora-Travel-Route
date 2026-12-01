@@ -8,18 +8,19 @@ import {
   smootherstep,
   smoothstep,
 } from '@/components/growth-network/config/scene-settings';
-import { createNodeIcon, type NodeIconHandle } from '@/components/growth-network/icons';
 import type { GrowthMaterialLibrary } from '@/components/growth-network/materials';
 import {
   ECOSYSTEM_CENTER,
   JOURNEY_LANDMARKS,
   type JourneyLandmarkConfig,
 } from './config/journey-stages';
+import { STAGE_IMAGE_MAP } from './stage-icons';
 
 export interface JourneyLandmarksHandle {
   readonly group: THREE.Group;
   readonly hitProxies: THREE.Mesh[];
   readonly nodePositions: Map<GrowthNodeId, THREE.Vector3>;
+  readonly markerAnchorPositions: Map<GrowthNodeId, THREE.Vector3>;
   update(
     progress: number,
     elapsed: number,
@@ -31,92 +32,185 @@ export interface JourneyLandmarksHandle {
   dispose(): void;
 }
 
-interface LandmarkRuntime {
+interface WaypointRuntime {
   readonly config: JourneyLandmarkConfig;
-  readonly sculptureRoot: THREE.Group;
-  readonly icon: NodeIconHandle;
+  readonly beaconRoot: THREE.Group;
+  readonly padGroup: THREE.Group;
+  readonly coreMesh: THREE.Mesh;
+  readonly shellMesh: THREE.Mesh;
+  readonly coreMat: THREE.MeshStandardMaterial;
+  readonly shellMat: THREE.MeshPhysicalMaterial;
+  readonly artworkSprite: THREE.Sprite;
+  readonly artworkMat: THREE.SpriteMaterial;
+  readonly outerOrbit: THREE.Mesh;
+  readonly innerOrbit: THREE.Mesh;
+  readonly outerOrbitMat: THREE.MeshBasicMaterial;
+  readonly innerOrbitMat: THREE.MeshBasicMaterial;
   readonly focusHalo: THREE.Mesh;
   readonly focusHaloMat: THREE.MeshBasicMaterial;
-  readonly plinthRingMat: THREE.MeshBasicMaterial;
-  readonly plinthGroup: THREE.Group;
+  readonly tetherMesh: THREE.Mesh;
+  readonly tetherMat: THREE.MeshBasicMaterial;
+  readonly padRingMat: THREE.MeshBasicMaterial;
+  readonly padInnerRingMat: THREE.MeshBasicMaterial;
   readonly hitProxy: THREE.Mesh;
   readonly currentPosition: THREE.Vector3;
+  readonly markerAnchor: THREE.Vector3;
+  artworkLoaded: boolean;
   smoothedFocus: number;
 }
 
 /**
- * Manages the seven primary NOORATEAM business-growth sculptural landmarks.
- * During Sections 03–09 each sculpture sits poised above its dedicated architectural
- * terrace along the curved journey route. During Section 10 (progress 0.74 -> 0.89),
- * all seven sculptures smoothly lift and converge into the unified Integrated Ecosystem
- * lattice at ECOSYSTEM_CENTER with deterministic reverse-scroll symmetry.
+ * Constructs the 7 Soft Luminous Orbital Waypoint Stations along the neon light-ribbon
+ * pathway. Each station features a glowing circular titanium-glass pad, rotating orbital
+ * halos, and the stage's custom transparent 3D isometric icon floating cleanly as the
+ * radiant centerpiece above the pad (with graceful orb fallback while textures load).
  */
 export function createJourneyLandmarks(
   materials: GrowthMaterialLibrary,
 ): JourneyLandmarksHandle {
   const group = new THREE.Group();
-  group.name = 'journey-landmarks-root';
+  group.name = 'journey-luminous-waypoints';
 
-  const runtimes: LandmarkRuntime[] = [];
+  const runtimes: WaypointRuntime[] = [];
   const hitProxies: THREE.Mesh[] = [];
   const nodePositions = new Map<GrowthNodeId, THREE.Vector3>();
+  const markerAnchorPositions = new Map<GrowthNodeId, THREE.Vector3>();
+  const loadedTextures: THREE.Texture[] = [];
+  let isDisposed = false;
 
-  // Shared geometries across all 7 architectural landmark plinths and proxies
-  const plinthBaseGeo = new THREE.CylinderGeometry(1.05, 1.28, 0.16, 32);
-  const plinthCollarGeo = new THREE.TorusGeometry(1.14, 0.022, 10, 48);
-  const plinthStemGeo = new THREE.CylinderGeometry(0.18, 0.34, 1.35, 16);
-  const plinthGlassGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.04, 32);
-  const focusHaloGeo = new THREE.TorusGeometry(0.95, 0.013, 10, 56);
-  const hitGeo = new THREE.SphereGeometry(1.05, 12, 10);
+  const textureLoader = new THREE.TextureLoader();
+
+  // Smooth rounded shared geometries (high segments, zero sharp corners)
+  const padOuterDiscGeo = new THREE.CylinderGeometry(0.96, 1.12, 0.08, 48);
+  const padGlassCapGeo = new THREE.CylinderGeometry(0.84, 0.84, 0.03, 48);
+  const padOuterRingGeo = new THREE.TorusGeometry(1.02, 0.022, 12, 64);
+  const padInnerRingGeo = new THREE.TorusGeometry(0.64, 0.012, 10, 48);
+
+  const coreOrbGeo = new THREE.SphereGeometry(0.24, 32, 24);
+  const glassShellGeo = new THREE.SphereGeometry(0.42, 32, 24);
+  const outerOrbitGeo = new THREE.TorusGeometry(0.82, 0.014, 12, 64);
+  const innerOrbitGeo = new THREE.TorusGeometry(0.66, 0.01, 10, 56);
+  const focusHaloGeo = new THREE.TorusGeometry(1.06, 0.018, 12, 64);
+  const tetherGeo = new THREE.CylinderGeometry(0.008, 0.022, 0.92, 12, 1, true);
+  const hitGeo = new THREE.SphereGeometry(1.05, 14, 12);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
   const sharedGeos: THREE.BufferGeometry[] = [
-    plinthBaseGeo,
-    plinthCollarGeo,
-    plinthStemGeo,
-    plinthGlassGeo,
+    padOuterDiscGeo,
+    padGlassCapGeo,
+    padOuterRingGeo,
+    padInnerRingGeo,
+    coreOrbGeo,
+    glassShellGeo,
+    outerOrbitGeo,
+    innerOrbitGeo,
     focusHaloGeo,
+    tetherGeo,
     hitGeo,
   ];
 
   for (let i = 0; i < JOURNEY_LANDMARKS.length; i++) {
     const cfg = JOURNEY_LANDMARKS[i];
 
-    // Architectural terrace plinth anchored along the journey route
-    const plinthGroup = new THREE.Group();
-    plinthGroup.position.set(
-      cfg.journeyPosition.x,
-      cfg.journeyPosition.y - 1.15,
-      cfg.journeyPosition.z,
-    );
+    // 1. Soft circular waypoint station pad anchored beside the ribbon
+    const padGroup = new THREE.Group();
+    padGroup.position.set(cfg.journeyPosition.x, cfg.journeyPosition.y - 1.02, cfg.journeyPosition.z);
 
-    const plinthBase = new THREE.Mesh(plinthBaseGeo, materials.titaniumDark);
-    const plinthStem = new THREE.Mesh(plinthStemGeo, materials.obsidianMatte);
-    plinthStem.position.y = -0.75;
-    const plinthGlass = new THREE.Mesh(plinthGlassGeo, materials.smokedGlass);
-    plinthGlass.position.y = 0.09;
-    plinthGlass.renderOrder = 2;
+    const padDisc = new THREE.Mesh(padOuterDiscGeo, materials.titaniumDark);
+    const padCap = new THREE.Mesh(padGlassCapGeo, materials.smokedGlass);
+    padCap.position.y = 0.05;
+    padCap.renderOrder = 2;
 
-    const plinthRingMat = new THREE.MeshBasicMaterial({
+    const padRingMat = new THREE.MeshBasicMaterial({
       color: cfg.accentHex,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const padOuterRing = new THREE.Mesh(padOuterRingGeo, padRingMat);
+    padOuterRing.rotation.x = Math.PI / 2;
+    padOuterRing.position.y = 0.045;
+
+    const padInnerRingMat = new THREE.MeshBasicMaterial({
+      color: 0xe2e8f0,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const padInnerRing = new THREE.Mesh(padInnerRingGeo, padInnerRingMat);
+    padInnerRing.rotation.x = Math.PI / 2;
+    padInnerRing.position.y = 0.065;
+
+    padGroup.add(padDisc, padCap, padOuterRing, padInnerRing);
+    group.add(padGroup);
+
+    // 2. Floating Waypoint Beacon Root (houses custom 3D isometric icon + orbital halos)
+    const beaconRoot = new THREE.Group();
+    beaconRoot.name = `journey-waypoint-${cfg.nodeId}`;
+
+    // Fallback orb shown briefly until the transparent 3D icon texture finishes loading
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      emissive: cfg.accentHex,
+      emissiveIntensity: 1.45,
+      roughness: 0.16,
+      metalness: 0.1,
+    });
+    const coreMesh = new THREE.Mesh(coreOrbGeo, coreMat);
+    beaconRoot.add(coreMesh);
+
+    const shellMat = new THREE.MeshPhysicalMaterial({
+      color: cfg.accentHex,
+      emissive: cfg.accentHex,
+      emissiveIntensity: 0.22,
+      roughness: 0.12,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    });
+    const shellMesh = new THREE.Mesh(glassShellGeo, shellMat);
+    shellMesh.renderOrder = 3;
+    beaconRoot.add(shellMesh);
+
+    // Custom transparent 3D isometric stage icon floating as the station centerpiece
+    const artworkMat = new THREE.SpriteMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: true,
+    });
+    const artworkSprite = new THREE.Sprite(artworkMat);
+    artworkSprite.scale.set(1.58, 1.58, 1);
+    artworkSprite.position.set(0, 0.04, 0);
+    artworkSprite.renderOrder = 6;
+    artworkSprite.visible = false;
+    beaconRoot.add(artworkSprite);
+
+    const outerOrbitMat = new THREE.MeshBasicMaterial({
+      color: cfg.accentHex,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const outerOrbit = new THREE.Mesh(outerOrbitGeo, outerOrbitMat);
+    outerOrbit.rotation.set(Math.PI * 0.44, i * 0.6, 0);
+    beaconRoot.add(outerOrbit);
+
+    const innerOrbitMat = new THREE.MeshBasicMaterial({
+      color: 0xe2e8f0,
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const plinthRing = new THREE.Mesh(plinthCollarGeo, plinthRingMat);
-    plinthRing.rotation.x = Math.PI / 2;
-    plinthRing.position.y = 0.08;
-
-    plinthGroup.add(plinthBase, plinthStem, plinthGlass, plinthRing);
-    group.add(plinthGroup);
-
-    // Movable sculptural node group (transforms smoothly from journey plinth -> integrated ecosystem)
-    const sculptureRoot = new THREE.Group();
-    sculptureRoot.name = `journey-node-${cfg.nodeId}`;
-
-    const icon = createNodeIcon(cfg.nodeId, materials);
-    sculptureRoot.add(icon.group);
+    const innerOrbit = new THREE.Mesh(innerOrbitGeo, innerOrbitMat);
+    innerOrbit.rotation.set(-Math.PI * 0.38, -i * 0.45, 0);
+    beaconRoot.add(innerOrbit);
 
     const focusHaloMat = new THREE.MeshBasicMaterial({
       color: cfg.accentHex,
@@ -126,46 +220,114 @@ export function createJourneyLandmarks(
       blending: THREE.AdditiveBlending,
     });
     const focusHalo = new THREE.Mesh(focusHaloGeo, focusHaloMat);
-    focusHalo.rotation.x = Math.PI * 0.44;
-    sculptureRoot.add(focusHalo);
+    focusHalo.rotation.x = Math.PI * 0.46;
+    beaconRoot.add(focusHalo);
 
+    // Subtle soft light tether rising upward toward the 3D-synced floating title + description card
+    const tetherMat = new THREE.MeshBasicMaterial({
+      color: cfg.accentHex,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const tetherMesh = new THREE.Mesh(tetherGeo, tetherMat);
+    tetherMesh.position.y = 0.88;
+    beaconRoot.add(tetherMesh);
+
+    // Layer-1 invisible raycast sphere for click/hover interaction
     const hitProxy = new THREE.Mesh(hitGeo, hitMat);
     hitProxy.layers.set(1);
     hitProxy.userData = { nodeId: cfg.nodeId };
-    sculptureRoot.add(hitProxy);
+    beaconRoot.add(hitProxy);
 
     const currentPosition = new THREE.Vector3(
       cfg.journeyPosition.x,
       cfg.journeyPosition.y,
       cfg.journeyPosition.z,
     );
-    sculptureRoot.position.copy(currentPosition);
+    const markerAnchor = new THREE.Vector3(
+      cfg.journeyPosition.x,
+      cfg.journeyPosition.y + 1.32,
+      cfg.journeyPosition.z,
+    );
+    beaconRoot.position.copy(currentPosition);
 
-    group.add(sculptureRoot);
+    group.add(beaconRoot);
     hitProxies.push(hitProxy);
     nodePositions.set(cfg.nodeId, currentPosition);
+    markerAnchorPositions.set(cfg.nodeId, markerAnchor);
 
-    runtimes.push({
+    const runtime: WaypointRuntime = {
       config: cfg,
-      sculptureRoot,
-      icon,
+      beaconRoot,
+      padGroup,
+      coreMesh,
+      shellMesh,
+      coreMat,
+      shellMat,
+      artworkSprite,
+      artworkMat,
+      outerOrbit,
+      innerOrbit,
+      outerOrbitMat,
+      innerOrbitMat,
       focusHalo,
       focusHaloMat,
-      plinthRingMat,
-      plinthGroup,
+      tetherMesh,
+      tetherMat,
+      padRingMat,
+      padInnerRingMat,
       hitProxy,
       currentPosition,
+      markerAnchor,
+      artworkLoaded: false,
       smoothedFocus: 0,
-    });
+    };
+    runtimes.push(runtime);
+
+    // Async-load transparent 3D isometric icon PNG for this station
+    const imageUrl = STAGE_IMAGE_MAP[cfg.nodeId];
+    if (imageUrl) {
+      textureLoader.load(
+        imageUrl,
+        (texture) => {
+          if (isDisposed) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.generateMipmaps = true;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
+          texture.needsUpdate = true;
+
+          loadedTextures.push(texture);
+          runtime.artworkMat.map = texture;
+          runtime.artworkMat.needsUpdate = true;
+          runtime.artworkSprite.visible = true;
+          runtime.artworkLoaded = true;
+
+          // Replace the generic orb core once the custom 3D sculpture texture is ready
+          runtime.coreMesh.visible = false;
+          runtime.shellMesh.visible = false;
+        },
+        undefined,
+        () => {
+          // Keep luminous orb fallback silently if texture fails to load
+        },
+      );
+    }
   }
 
   return {
     group,
     hitProxies,
     nodePositions,
+    markerAnchorPositions,
     update(progress, elapsed, activeNodeId, hoveredNodeId, preset, reducedMotion) {
-      // Between 0.74 and 0.885, all seven sculptures lift off their route terraces
-      // and converge into the balanced Integrated Ecosystem formation at ECOSYSTEM_CENTER.
+      // Smooth convergence from journey waypoint pads into the unified Summit Constellation
       const convergeT = smootherstep(0.74, 0.885, progress);
       const ecosystemComplete = smoothstep(0.84, 0.95, progress);
 
@@ -174,83 +336,114 @@ export function createJourneyLandmarks(
         const cfg = rt.config;
         const nodeMeta = GROWTH_NODE_MAP[cfg.nodeId];
 
-        // Scale the ecosystem spread responsively so mobile portrait frames all 7 nodes cleanly
-        const ecoX =
-          ECOSYSTEM_CENTER.x + nodeMeta.targetPosition.x * preset.targetSpreadX;
-        const ecoY =
-          ECOSYSTEM_CENTER.y + nodeMeta.targetPosition.y * preset.targetSpreadY;
-        const ecoZ =
-          ECOSYSTEM_CENTER.z + nodeMeta.targetPosition.z * preset.targetSpreadZ;
+        const ecoX = ECOSYSTEM_CENTER.x + nodeMeta.targetPosition.x * preset.targetSpreadX;
+        const ecoY = ECOSYSTEM_CENTER.y + nodeMeta.targetPosition.y * preset.targetSpreadY;
+        const ecoZ = ECOSYSTEM_CENTER.z + nodeMeta.targetPosition.z * preset.targetSpreadZ;
 
-        // Slight responsive tightening of lateral journey positions on mobile portrait
-        const lateralScale = preset.tier === 'mobile' ? 0.58 : preset.tier === 'tablet' ? 0.82 : 1.0;
+        const lateralScale = preset.tier === 'mobile' ? 0.56 : preset.tier === 'tablet' ? 0.8 : 1.0;
         const jX = cfg.journeyPosition.x * lateralScale;
         const jY = cfg.journeyPosition.y;
         const jZ = cfg.journeyPosition.z;
 
-        rt.plinthGroup.position.set(jX, jY - 1.15, jZ);
+        rt.padGroup.position.set(jX, jY - 1.02, jZ);
 
-        // Smooth arc lift during convergence so nodes glide over architecture without clipping
-        const arcLift = Math.sin(convergeT * Math.PI) * (1.25 + (i % 3) * 0.35);
+        // Graceful arc lift during convergence
+        const arcLift = Math.sin(convergeT * Math.PI) * (1.2 + (i % 3) * 0.35);
 
         const baseX = THREE.MathUtils.lerp(jX, ecoX, convergeT);
         const baseY = THREE.MathUtils.lerp(jY, ecoY, convergeT) + arcLift;
         const baseZ = THREE.MathUtils.lerp(jZ, ecoZ, convergeT);
 
-        // Subtle bounded floating oscillation (damped smoothly when locked in ecosystem)
+        // Gentle organic hovering motion
         const f = nodeMeta.floating;
-        const floatAmp = reducedMotion ? 0 : (1 - ecosystemComplete * 0.65) * 0.58;
+        const floatAmp = reducedMotion ? 0 : (1 - ecosystemComplete * 0.6) * 0.42;
         const floatX = Math.sin(elapsed * f.frequencyX + f.phase) * f.amplitudeX * floatAmp;
-        const floatY = Math.cos(elapsed * f.frequencyY + f.phase * 1.2) * f.amplitudeY * floatAmp;
-        const floatZ = Math.sin(elapsed * f.frequencyZ + f.phase * 0.8) * f.amplitudeZ * floatAmp;
+        const floatY = Math.cos(elapsed * f.frequencyY + f.phase * 1.15) * f.amplitudeY * floatAmp;
+        const floatZ = Math.sin(elapsed * f.frequencyZ + f.phase * 0.85) * f.amplitudeZ * floatAmp;
 
         rt.currentPosition.set(baseX + floatX, baseY + floatY, baseZ + floatZ);
-        rt.sculptureRoot.position.copy(rt.currentPosition);
+        rt.beaconRoot.position.copy(rt.currentPosition);
 
-        // Activation of each custom 3D icon ramps cleanly as the camera approaches its terrace
         const activation = smoothstep(cfg.approachStart, cfg.approachEnd, progress);
         const isActive = activeNodeId === cfg.nodeId;
         const isHovered = hoveredNodeId === cfg.nodeId;
 
-        const targetFocus = isActive ? 1.0 : isHovered ? 0.68 : ecosystemComplete * 0.35;
+        const targetFocus = isActive ? 1.0 : isHovered ? 0.72 : ecosystemComplete * 0.42;
         rt.smoothedFocus += (targetFocus - rt.smoothedFocus) * (reducedMotion ? 0.5 : 0.14);
 
-        // Slightly larger hero sculptural presence along the journey, calibrated scale in the ecosystem
-        const journeyHeroScale = THREE.MathUtils.lerp(1.22, 0.96, convergeT);
+        // Balanced sizing for journey waypoint sculptures & summit constellation
+        const journeyPresence = THREE.MathUtils.lerp(1.08, 0.86, convergeT);
         const finalScale =
-          preset.nodeScale * journeyHeroScale * (0.92 + activation * 0.08 + rt.smoothedFocus * 0.08);
-        rt.sculptureRoot.scale.setScalar(finalScale);
+          preset.nodeScale * journeyPresence * (0.9 + activation * 0.1 + rt.smoothedFocus * 0.12);
+        rt.beaconRoot.scale.setScalar(finalScale);
 
-        if (!reducedMotion) {
-          rt.sculptureRoot.rotation.y = Math.sin(elapsed * f.rotationSpeedY + f.phase) * 0.25;
-          rt.sculptureRoot.rotation.x =
-            Math.cos(elapsed * f.rotationSpeedY * 0.8 + f.phase) * f.tiltAmplitude;
+        // Smooth fade-in and subtle pulse on the custom 3D isometric icon sprite
+        if (rt.artworkLoaded) {
+          const targetOpacity = 0.88 + rt.smoothedFocus * 0.12;
+          rt.artworkMat.opacity += (targetOpacity - rt.artworkMat.opacity) * 0.16;
+          const spriteSize = THREE.MathUtils.lerp(1.62, 1.32, convergeT) * (1 + rt.smoothedFocus * 0.08);
+          rt.artworkSprite.scale.set(spriteSize, spriteSize, 1);
         } else {
-          rt.sculptureRoot.rotation.set(0, 0, 0);
+          rt.coreMat.emissiveIntensity = 1.15 + activation * 0.55 + rt.smoothedFocus * 0.95;
+          rt.shellMat.opacity = 0.18 + rt.smoothedFocus * 0.18;
         }
 
-        rt.icon.update(activation, rt.smoothedFocus, elapsed, reducedMotion);
+        // Anchor point cleanly above the floating 3D sculpture for the 2D title + description card
+        const anchorLift = THREE.MathUtils.lerp(1.36, 0.94, convergeT) * finalScale;
+        rt.markerAnchor.set(
+          rt.currentPosition.x,
+          rt.currentPosition.y + anchorLift,
+          rt.currentPosition.z,
+        );
 
-        // Plinth ring illuminates as traveler approaches this stage
-        rt.plinthRingMat.opacity = 0.14 + activation * 0.28 + (isActive ? 0.35 : 0);
+        // Animate delicate concentric orbital halos framing the 3D icon
+        if (!reducedMotion) {
+          rt.outerOrbit.rotation.z = elapsed * (0.38 + rt.smoothedFocus * 0.3) + f.phase;
+          rt.outerOrbit.rotation.x = Math.PI * 0.44 + Math.sin(elapsed * 0.45 + f.phase) * 0.14;
+          rt.innerOrbit.rotation.z = -elapsed * (0.52 + rt.smoothedFocus * 0.35) - f.phase;
+          rt.innerOrbit.rotation.y = elapsed * 0.25 + f.phase;
+        }
 
-        // Precision focus halo
-        const haloOpacity = rt.smoothedFocus * 0.44;
+        rt.outerOrbitMat.opacity = 0.24 + activation * 0.2 + rt.smoothedFocus * 0.3;
+        rt.innerOrbitMat.opacity = 0.14 + rt.smoothedFocus * 0.32;
+
+        // Vertical light tether softens during summit convergence
+        const tetherOpacity = (0.14 + rt.smoothedFocus * 0.28) * (1 - convergeT * 0.68);
+        rt.tetherMat.opacity = tetherOpacity;
+        rt.tetherMesh.visible = tetherOpacity > 0.02;
+
+        // Pad rings glow softly as traveler approaches
+        rt.padRingMat.opacity = 0.18 + activation * 0.34 + (isActive ? 0.36 : 0);
+        rt.padInnerRingMat.opacity = 0.12 + (isActive ? 0.32 : 0.08);
+
+        // Focus halo ring expands softly around active station
+        const haloOpacity = rt.smoothedFocus * 0.48;
         rt.focusHalo.visible = haloOpacity > 0.015;
         if (rt.focusHalo.visible) {
           rt.focusHaloMat.opacity = haloOpacity;
-          rt.focusHalo.scale.setScalar(0.95 + rt.smoothedFocus * 0.14);
+          rt.focusHalo.scale.setScalar(0.95 + rt.smoothedFocus * 0.18);
           if (!reducedMotion) {
-            rt.focusHalo.rotation.z = elapsed * 0.22 + f.phase;
+            rt.focusHalo.rotation.z = elapsed * 0.26 + f.phase;
           }
         }
       }
     },
     dispose() {
+      isDisposed = true;
       for (let i = 0; i < runtimes.length; i++) {
-        runtimes[i].icon.dispose();
-        runtimes[i].focusHaloMat.dispose();
-        runtimes[i].plinthRingMat.dispose();
+        const rt = runtimes[i];
+        rt.coreMat.dispose();
+        rt.shellMat.dispose();
+        rt.artworkMat.dispose();
+        rt.outerOrbitMat.dispose();
+        rt.innerOrbitMat.dispose();
+        rt.focusHaloMat.dispose();
+        rt.tetherMat.dispose();
+        rt.padRingMat.dispose();
+        rt.padInnerRingMat.dispose();
+      }
+      for (let i = 0; i < loadedTextures.length; i++) {
+        loadedTextures[i].dispose();
       }
       for (let i = 0; i < sharedGeos.length; i++) {
         sharedGeos[i].dispose();

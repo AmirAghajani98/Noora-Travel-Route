@@ -10,8 +10,11 @@ import {
   JOURNEY_STAGES,
   type JourneyStageDescriptor,
 } from './config/journey-stages';
-import type { JourneyController } from './JourneyController';
+import type { JourneyController, ProjectedStageMarker } from './JourneyController';
 import JourneyOverlay from './JourneyOverlay';
+import JourneyStageMarkers, {
+  type JourneyStageMarkersHandle,
+} from './JourneyStageMarkers';
 
 const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
   ssr: false,
@@ -20,7 +23,7 @@ const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
       className="flex h-full w-full items-center justify-center bg-[#070B18]"
       aria-busy="true"
     >
-      <div className="h-14 w-14 rounded-full border border-[#1E293B] border-t-[#8B5CF6]/75 animate-spin" />
+      <div className="h-14 w-14 rounded-full border border-white/[0.1] border-t-[#8B5CF6]/80 animate-spin" />
     </div>
   ),
 });
@@ -33,6 +36,7 @@ interface JourneyUiState {
 export default function JourneySection() {
   const trackRef = useRef<HTMLElement | null>(null);
   const controllerRef = useRef<JourneyController | null>(null);
+  const stageMarkersRef = useRef<JourneyStageMarkersHandle | null>(null);
   const progressRef = useRef<number>(0);
 
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -49,7 +53,6 @@ export default function JourneySection() {
       const prefersReduced = mql.matches;
       setReducedMotion(prefersReduced);
       if (prefersReduced) {
-        // Show the complete integrated ecosystem immediately while preserving stage navigation
         const ecoProgress = 0.865;
         progressRef.current = ecoProgress;
         controllerRef.current?.setProgress(ecoProgress);
@@ -182,6 +185,18 @@ export default function JourneySection() {
     [travelToProgress],
   );
 
+  const handleMarkerHover = useCallback((nodeId: GrowthNodeId | null) => {
+    setHoveredNodeId(nodeId);
+    controllerRef.current?.setExternalHoveredNode(nodeId);
+  }, []);
+
+  const handleMarkersProject = useCallback(
+    (markers: readonly ProjectedStageMarker[], viewportWidth: number) => {
+      stageMarkersRef.current?.updateMarkers(markers, viewportWidth);
+    },
+    [],
+  );
+
   const handleBeginJourney = useCallback(() => {
     travelToProgress(0.205);
   }, [travelToProgress]);
@@ -204,6 +219,15 @@ export default function JourneySection() {
           onControllerReady={handleControllerReady}
           onNodeSelect={handleNodeSelect}
           onNodeHover={setHoveredNodeId}
+          onMarkersProject={handleMarkersProject}
+        />
+
+        <JourneyStageMarkers
+          markersRef={stageMarkersRef}
+          activeNodeId={uiState.stage.nodeId ?? null}
+          hoveredNodeId={hoveredNodeId}
+          onSelectNode={handleNodeSelect}
+          onHoverNode={handleMarkerHover}
         />
 
         <JourneyOverlay

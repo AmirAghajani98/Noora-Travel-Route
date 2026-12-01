@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
+import {
+  GROWTH_NODES,
+  type GrowthNodeId,
+} from '@/components/growth-network/config/growth-nodes';
 import {
   clamp01,
   getViewportTier,
@@ -22,17 +25,32 @@ import { createJourneyCamera, type JourneyCameraHandle } from './JourneyCamera';
 import { createJourneyLandmarks, type JourneyLandmarksHandle } from './JourneyLandmarks';
 import { createJourneyPath, type JourneyPathHandle } from './JourneyPath';
 
+export interface ProjectedStageMarker {
+  nodeId: GrowthNodeId;
+  x: number;
+  y: number;
+  visible: boolean;
+  scale: number;
+  opacity: number;
+  distance: number;
+  isActive: boolean;
+  isHovered: boolean;
+  zIndex: number;
+}
+
 export interface JourneyControllerOptions {
   container: HTMLElement;
   initialProgress: number;
   reducedMotion: boolean;
   onNodeSelect?: (nodeId: GrowthNodeId) => void;
   onNodeHover?: (nodeId: GrowthNodeId | null) => void;
+  onMarkersProject?: (markers: readonly ProjectedStageMarker[], viewportWidth: number) => void;
   onContextLost?: () => void;
 }
 
 const _accentColor = new THREE.Color();
 const _lightTarget = new THREE.Vector3();
+const _projVec = new THREE.Vector3();
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -67,7 +85,7 @@ function createCorridorParticleTexture(): THREE.CanvasTexture {
       size / 2,
     );
     grad.addColorStop(0, 'rgba(248, 250, 252, 0.95)');
-    grad.addColorStop(0.35, 'rgba(59, 130, 246, 0.42)');
+    grad.addColorStop(0.38, 'rgba(99, 102, 241, 0.45)');
     grad.addColorStop(1, 'rgba(7, 11, 24, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -78,10 +96,10 @@ function createCorridorParticleTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Production Three.js WebGL engine for the NOORATEAM Immersive 3D Journey Landing Page.
- * Drives continuous camera travel along the curved architectural pathway, lighting & fog
- * mood transitions, the 7 sculptural landmarks, and their convergence into the unified
- * Integrated Ecosystem network.
+ * Production Three.js WebGL engine for the redesigned NOORATEAM 3D Journey.
+ * Drives continuous scroll choreography along the fluid luminous light-ribbon,
+ * soft orbital waypoint stations, summit constellation convergence, and real-time
+ * zero-GC 3D-to-2D screen-space projection for floating stage title + icon markers.
  */
 export class JourneyController {
   private readonly container: HTMLElement;
@@ -105,16 +123,20 @@ export class JourneyController {
   private readonly particlesGeo: THREE.BufferGeometry;
   private readonly particlesMat: THREE.PointsMaterial;
   private readonly particleTexture: THREE.CanvasTexture;
-  private readonly maxParticles = 140;
+  private readonly maxParticles = 160;
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNdc = new THREE.Vector2(0, 0);
+  private readonly projectedMarkers: ProjectedStageMarker[];
 
+  private viewportWidth: number;
+  private viewportHeight: number;
   private preset: ResponsiveScenePreset;
   private targetProgress: number;
   private renderedProgress: number;
   private reducedMotion: boolean;
   private hoveredNodeId: GrowthNodeId | null = null;
+  private externalHoveredNodeId: GrowthNodeId | null = null;
   private lastRaycastTime = 0;
 
   private pointerNormX = 0;
@@ -134,6 +156,10 @@ export class JourneyController {
   private readonly intersectionObserver: IntersectionObserver;
   private readonly onNodeSelect?: (nodeId: GrowthNodeId) => void;
   private readonly onNodeHover?: (nodeId: GrowthNodeId | null) => void;
+  private readonly onMarkersProject?: (
+    markers: readonly ProjectedStageMarker[],
+    viewportWidth: number,
+  ) => void;
   private readonly onContextLost?: () => void;
 
   constructor(options: JourneyControllerOptions) {
@@ -143,13 +169,30 @@ export class JourneyController {
     this.reducedMotion = options.reducedMotion;
     this.onNodeSelect = options.onNodeSelect;
     this.onNodeHover = options.onNodeHover;
+    this.onMarkersProject = options.onMarkersProject;
     this.onContextLost = options.onContextLost;
 
     this.isSoftwareGl = detectSoftwareWebGL();
 
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
     this.preset = RESPONSIVE_PRESETS[getViewportTier(width)];
+
+    // Pre-allocated marker projection pool (zero GC per frame)
+    this.projectedMarkers = GROWTH_NODES.map((node) => ({
+      nodeId: node.id,
+      x: 0,
+      y: 0,
+      visible: false,
+      scale: 1,
+      opacity: 0,
+      distance: 100,
+      isActive: false,
+      isHovered: false,
+      zIndex: 1,
+    }));
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -158,7 +201,7 @@ export class JourneyController {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.15;
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, this.preset.maxDpr),
     );
@@ -171,47 +214,47 @@ export class JourneyController {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(GROWTH_COLORS.bgHex);
-    this.fog = new THREE.FogExp2(GROWTH_COLORS.bgHex, 0.017);
+    this.fog = new THREE.FogExp2(GROWTH_COLORS.bgHex, 0.015);
     this.scene.fog = this.fog;
 
-    this.camera = new THREE.PerspectiveCamera(this.preset.fov, width / height, 0.1, 180);
+    this.camera = new THREE.PerspectiveCamera(this.preset.fov, width / height, 0.1, 185);
     this.raycaster.layers.set(1);
 
-    // Studio RoomEnvironment reflection map for rich metallic bevels and smoked glass
+    // Studio RoomEnvironment reflection map for smooth metallic and glass sheens
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const roomEnv = new RoomEnvironment();
     this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
     this.scene.environment = this.envRenderTarget.texture;
-    this.scene.environmentIntensity = 0.65;
+    this.scene.environmentIntensity = 0.68;
     roomEnv.dispose();
     pmrem.dispose();
 
-    // Cinematic 3-point + travelling dynamic point lighting rig
-    const hemiLight = new THREE.HemisphereLight(0x526ba8, 0x080c1b, 0.74);
+    // Soft atmospheric 3-point + travelling dynamic point lighting rig
+    const hemiLight = new THREE.HemisphereLight(0x5d78c2, 0x080c1b, 0.78);
     this.scene.add(hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xe4eeff, 1.85);
+    this.keyLight = new THREE.DirectionalLight(0xe6f0ff, 1.75);
     this.keyLight.position.set(12, 16, 14);
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(GROWTH_COLORS.violetHex, 1.15);
+    this.rimLight = new THREE.DirectionalLight(GROWTH_COLORS.violetHex, 1.2);
     this.rimLight.position.set(-14, 7, -12);
     this.scene.add(this.rimLight);
 
-    const counterBlueLight = new THREE.DirectionalLight(GROWTH_COLORS.blueHex, 0.72);
+    const counterBlueLight = new THREE.DirectionalLight(GROWTH_COLORS.blueHex, 0.76);
     counterBlueLight.position.set(10, -6, -18);
     this.scene.add(counterBlueLight);
 
-    this.travelerLight = new THREE.PointLight(GROWTH_COLORS.violetHex, 4.2, 22, 1.5);
+    this.travelerLight = new THREE.PointLight(GROWTH_COLORS.violetHex, 4.5, 24, 1.45);
     this.travelerLight.position.set(0, 2.2, 20);
     this.scene.add(this.travelerLight);
 
-    // Sparse atmospheric dust distributed deterministically along the full Z-corridor
+    // Soft atmospheric luminous dust distributed deterministically along the ascending corridor
     const particlePositions = new Float32Array(this.maxParticles * 3);
     const particleColors = new Float32Array(this.maxParticles * 3);
     const cViolet = new THREE.Color(GROWTH_COLORS.violetHex);
     const cBlue = new THREE.Color(GROWTH_COLORS.blueHex);
-    const cSilver = new THREE.Color(0x94a3b8);
+    const cCyan = new THREE.Color(GROWTH_COLORS.cyanHex);
 
     let seed = 79193;
     const nextRand = () => {
@@ -223,13 +266,13 @@ export class JourneyController {
       const z = 30 - nextRand() * 155;
       const altitudeAlongRoute = ((30 - z) / 155) * 10.5;
       const angle = nextRand() * Math.PI * 2;
-      const radial = 3.2 + nextRand() * 11.5;
+      const radial = 3.0 + nextRand() * 12.0;
       particlePositions[i * 3] = Math.cos(angle) * radial;
-      particlePositions[i * 3 + 1] = -2.2 + altitudeAlongRoute + (nextRand() - 0.5) * 9.0;
+      particlePositions[i * 3 + 1] = -2.0 + altitudeAlongRoute + (nextRand() - 0.5) * 9.5;
       particlePositions[i * 3 + 2] = z;
 
       const pick = nextRand();
-      const col = pick < 0.36 ? cViolet : pick < 0.72 ? cBlue : cSilver;
+      const col = pick < 0.4 ? cViolet : pick < 0.78 ? cBlue : cCyan;
       particleColors[i * 3] = col.r;
       particleColors[i * 3 + 1] = col.g;
       particleColors[i * 3 + 2] = col.b;
@@ -242,11 +285,11 @@ export class JourneyController {
 
     this.particleTexture = createCorridorParticleTexture();
     this.particlesMat = new THREE.PointsMaterial({
-      size: 0.22,
+      size: 0.24,
       map: this.particleTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.48,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       sizeAttenuation: true,
@@ -255,7 +298,7 @@ export class JourneyController {
     this.particles = new THREE.Points(this.particlesGeo, this.particlesMat);
     this.scene.add(this.particles);
 
-    // Core architectural journey components
+    // Core redesigned 3D journey modules
     this.materials = createGrowthMaterialLibrary(this.isSoftwareGl);
     this.journeyPath = createJourneyPath(this.materials);
     this.scene.add(this.journeyPath.group);
@@ -276,7 +319,7 @@ export class JourneyController {
       this.renderer.compile(this.scene, this.camera);
     }
 
-    // Lifecycle observers and input listeners
+    // Lifecycle observers & input listeners
     this.resizeObserver = new ResizeObserver(this.handleResize);
     this.resizeObserver.observe(this.container);
 
@@ -326,10 +369,18 @@ export class JourneyController {
     this.ensureLoopRunning();
   }
 
+  public setExternalHoveredNode(nodeId: GrowthNodeId | null): void {
+    this.externalHoveredNodeId = nodeId;
+    this.ensureLoopRunning();
+  }
+
   private readonly handleResize = (): void => {
     if (this.isDisposed) return;
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+
     const nextTier = getViewportTier(width);
     if (nextTier !== this.preset.tier) {
       this.preset = RESPONSIVE_PRESETS[nextTier];
@@ -365,7 +416,6 @@ export class JourneyController {
     this.pointerNormX = THREE.MathUtils.clamp(nx, -1, 1);
     this.pointerNormY = THREE.MathUtils.clamp(ny, -1, 1);
 
-    // Throttle raycasts to ~20Hz
     const now = performance.now();
     if (now - this.lastRaycastTime < 50) return;
     this.lastRaycastTime = now;
@@ -424,6 +474,114 @@ export class JourneyController {
     this.ensureLoopRunning();
   };
 
+  private projectStageMarkers(
+    activeNodeId: GrowthNodeId | null,
+    effectiveHoveredId: GrowthNodeId | null,
+  ): void {
+    if (!this.onMarkersProject) return;
+
+    this.camera.updateMatrixWorld();
+    const w = this.viewportWidth;
+    const h = this.viewportHeight;
+    const isHeroView = this.renderedProgress < 0.11;
+    const isSummitView = this.renderedProgress >= 0.79;
+    const isMobile = w < 768;
+
+    const activeIndex = activeNodeId ? GROWTH_NODES.findIndex((n) => n.id === activeNodeId) : -1;
+
+    for (let i = 0; i < GROWTH_NODES.length; i++) {
+      const node = GROWTH_NODES[i];
+      const out = this.projectedMarkers[i];
+      const anchor = this.landmarks.markerAnchorPositions.get(node.id);
+
+      // Keep the Hero opening view completely clean and uncluttered
+      if (!anchor || isHeroView) {
+        out.visible = false;
+        out.opacity = 0;
+        continue;
+      }
+
+      const isActive = activeNodeId === node.id;
+      const isHovered = effectiveHoveredId === node.id;
+      const isNextUpcoming = activeIndex >= 0 && i === activeIndex + 1;
+      const isFirstEntering = activeIndex === -1 && !isSummitView && i === 0;
+
+      // During the main journey, only show the active station + 1 upcoming hint (or hovered) to prevent visual clutter
+      if (!isSummitView && !isActive && !isHovered && !isNextUpcoming && !isFirstEntering) {
+        out.visible = false;
+        out.opacity = 0;
+        continue;
+      }
+
+      const dist = this.camera.position.distanceTo(anchor);
+      _projVec.copy(anchor).project(this.camera);
+
+      const inFront = _projVec.z >= -1 && _projVec.z <= 1;
+      const rawX = (_projVec.x * 0.5 + 0.5) * w;
+      const rawY = (-_projVec.y * 0.5 + 0.5) * h;
+
+      // Reserve left margin for the vertical side station rail so cards never collide with it
+      const leftRailSafe = isMobile ? 56 : 168;
+      const rightEdgeSafe = isMobile ? 20 : 40;
+      const cardHalfWidth = isMobile ? 132 : 156;
+
+      const activeMinX = Math.min(w * 0.5, leftRailSafe + cardHalfWidth);
+      const activeMaxX = Math.max(activeMinX, w - rightEdgeSafe - cardHalfWidth);
+      const activeTopSafe = isMobile ? 195 : 210;
+      const activeBottomSafe = isMobile ? h - 42 : h - 48;
+
+      const marginLeft = isMobile ? 58 : 164;
+      const marginRight = isMobile ? 44 : 74;
+      const topSafe = isMobile ? 76 : 86;
+      const bottomSafe = h - 38;
+
+      const sx = isActive ? THREE.MathUtils.clamp(rawX, activeMinX, activeMaxX) : rawX;
+      const sy = isActive ? THREE.MathUtils.clamp(rawY, activeTopSafe, activeBottomSafe) : rawY;
+
+      const inBounds = isActive
+        ? inFront
+        : inFront &&
+          sx >= marginLeft &&
+          sx <= w - marginRight &&
+          sy >= topSafe &&
+          sy <= bottomSafe;
+
+      const maxVisibleDist = isMobile ? 32 : 48;
+      const distFactor = 1 - smoothstep(10, maxVisibleDist, dist);
+      const nearFade = smoothstep(2.2, 4.6, dist);
+
+      let opacity = distFactor * nearFade;
+      if (isActive) {
+        opacity = 1;
+      } else if (isHovered) {
+        opacity = Math.max(opacity, 0.96);
+      } else if (isSummitView) {
+        opacity *= isMobile ? 0.58 : 0.78;
+      } else {
+        // Subtle upcoming station preview ahead on the neon path
+        opacity *= isMobile ? 0.42 : 0.62;
+      }
+
+      const scale = isActive
+        ? 1.0
+        : isHovered
+          ? 1.02
+          : THREE.MathUtils.clamp(0.76 + distFactor * 0.2, 0.74, 0.94);
+
+      out.x = sx;
+      out.y = sy;
+      out.distance = dist;
+      out.scale = scale;
+      out.opacity = clamp01(opacity);
+      out.visible = inBounds && out.opacity > 0.08;
+      out.isActive = isActive;
+      out.isHovered = isHovered;
+      out.zIndex = isActive ? 45 : isHovered ? 38 : Math.max(2, Math.round(30 - dist * 0.45));
+    }
+
+    this.onMarkersProject(this.projectedMarkers, w);
+  }
+
   private stepScene(delta: number): void {
     const dt = Math.min(delta, 0.1);
 
@@ -449,26 +607,27 @@ export class JourneyController {
 
     const activeStage = getActiveJourneyStage(this.renderedProgress);
     const activeNodeId: GrowthNodeId | null = activeStage.nodeId ?? null;
+    const effectiveHoveredId = this.externalHoveredNodeId ?? this.hoveredNodeId;
 
-    // 1. Update architectural pathway & portals
+    // 1. Update fluid luminous light-ribbon & curved horizon rings
     this.journeyPath.update(this.renderedProgress, this.elapsedSeconds, this.reducedMotion);
 
-    // 2. Update 7 sculptural landmarks & their Section 10 convergence
+    // 2. Update 7 soft luminous orbital waypoint stations & summit convergence
     this.landmarks.update(
       this.renderedProgress,
       this.elapsedSeconds,
       activeNodeId,
-      this.hoveredNodeId,
+      effectiveHoveredId,
       this.preset,
       this.reducedMotion,
     );
 
-    // 3. Map convergence window [0.76 -> 0.94] onto network connection formation [0 -> 1]
+    // 3. Map summit convergence window [0.76 -> 0.94] onto network energy tubes
     const ecosystemEdgeProgress = smoothstep(0.76, 0.94, this.renderedProgress);
     this.connections.update(
       this.landmarks.nodePositions,
       ecosystemEdgeProgress,
-      this.hoveredNodeId ?? activeNodeId,
+      effectiveHoveredId ?? activeNodeId,
       this.elapsedSeconds,
       this.reducedMotion,
       this.preset.targetSpreadX,
@@ -486,7 +645,10 @@ export class JourneyController {
       this.reducedMotion,
     );
 
-    // 5. Synchronize travelling light and volumetric fog density with camera progression
+    // 5. Project all 7 stage anchors into 2D screen space for floating title + icon cards
+    this.projectStageMarkers(activeNodeId, effectiveHoveredId);
+
+    // 6. Synchronize travelling light and fog mood with camera progression
     this.fog.density += (this.cameraController.currentFogDensity - this.fog.density) * 0.08;
 
     if (activeNodeId) {

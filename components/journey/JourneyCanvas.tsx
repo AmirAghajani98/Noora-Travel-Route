@@ -5,7 +5,9 @@ import {
   GROWTH_NODES,
   type GrowthNodeId,
 } from '@/components/growth-network/config/growth-nodes';
-import { JourneyController } from './JourneyController';
+import { JourneyController, type ProjectedStageMarker } from './JourneyController';
+import { ACCENT_STYLES } from './stage-icons';
+import StageVisualIcon from './StageVisualIcon';
 
 interface JourneyCanvasProps {
   progressRef: React.RefObject<number>;
@@ -13,6 +15,7 @@ interface JourneyCanvasProps {
   onControllerReady?: (controller: JourneyController | null) => void;
   onNodeSelect?: (nodeId: GrowthNodeId) => void;
   onNodeHover?: (nodeId: GrowthNodeId | null) => void;
+  onMarkersProject?: (markers: readonly ProjectedStageMarker[], viewportWidth: number) => void;
 }
 
 function checkWebGLSupport(): boolean {
@@ -36,15 +39,26 @@ export default function JourneyCanvas({
   onControllerReady,
   onNodeSelect,
   onNodeHover,
+  onMarkersProject,
 }: JourneyCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<JourneyController | null>(null);
-  const callbacksRef = useRef({ onControllerReady, onNodeSelect, onNodeHover });
+  const callbacksRef = useRef({
+    onControllerReady,
+    onNodeSelect,
+    onNodeHover,
+    onMarkersProject,
+  });
   const [fallbackActive, setFallbackActive] = useState<boolean>(() => !checkWebGLSupport());
 
   useEffect(() => {
-    callbacksRef.current = { onControllerReady, onNodeSelect, onNodeHover };
-  }, [onControllerReady, onNodeSelect, onNodeHover]);
+    callbacksRef.current = {
+      onControllerReady,
+      onNodeSelect,
+      onNodeHover,
+      onMarkersProject,
+    };
+  }, [onControllerReady, onNodeSelect, onNodeHover, onMarkersProject]);
 
   useEffect(() => {
     if (fallbackActive) return;
@@ -59,6 +73,7 @@ export default function JourneyCanvas({
         reducedMotion,
         onNodeSelect: (id) => callbacksRef.current.onNodeSelect?.(id),
         onNodeHover: (id) => callbacksRef.current.onNodeHover?.(id),
+        onMarkersProject: (markers, vw) => callbacksRef.current.onMarkersProject?.(markers, vw),
         onContextLost: () => setFallbackActive(true),
       });
       controllerRef.current = controller;
@@ -85,13 +100,13 @@ export default function JourneyCanvas({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070B18]">
-      {/* Subtle deep atmospheric radial horizon */}
+      {/* Soft deep atmospheric radial glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 72% 60% at 50% 45%, rgba(17, 27, 56, 0.68) 0%, rgba(11, 16, 36, 0.3) 58%, rgba(7, 11, 24, 0) 100%)',
+            'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(24, 38, 82, 0.56) 0%, rgba(11, 17, 38, 0.28) 58%, rgba(7, 11, 24, 0) 100%)',
         }}
       />
 
@@ -100,14 +115,14 @@ export default function JourneyCanvas({
         ref={mountRef}
         className="relative h-full w-full"
         role="img"
-        aria-label="تجربه سه‌بعدی تعاملی از مسیر صعودی رشد کسب‌وکار در نوراتیم در هفت ایستگاه متصل تا اکوسیستم یکپارچه"
+        aria-label="تجربه سه‌بعدی تعاملی از مسیر ریبون نوری رشد کسب‌وکار در نوراتیم در هفت ایستگاه متصل تا اکوسیستم یکپارچه"
       />
 
-      {/* Graceful fallback when WebGL is unavailable */}
+      {/* Graceful Soft Dark fallback when WebGL is unavailable */}
       {fallbackActive && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#070B18] p-6">
-          <div className="w-full max-w-3xl rounded-xl border border-[#1E293B] bg-[#0B1024] p-6 sm:p-8">
-            <p className="font-mono text-xs tracking-wider text-[#8B5CF6]" dir="ltr">
+          <div className="soft-dark-panel w-full max-w-3xl p-6 sm:p-8">
+            <p className="font-mono text-xs tracking-wider text-[#A78BFA]" dir="ltr">
               NOORATEAM · GROWTH ARCHITECTURE
             </p>
             <h2 className="mt-2 font-display text-2xl font-semibold text-[#F8FAFC]">
@@ -117,22 +132,27 @@ export default function JourneyCanvas({
               نمایشگر WebGL در این مرورگر در دسترس نیست. مراحل کامل مسیر رشد نوراتیم را در ادامه
               مشاهده کنید.
             </p>
-            <ol className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {GROWTH_NODES.map((node) => (
-                <li
-                  key={node.id}
-                  className="rounded-lg border border-[#1E293B] bg-[#070B18]/80 px-4 py-3"
-                >
-                  <div className="flex items-center gap-2 text-xs text-[#3B82F6]">
-                    <span className="font-mono" dir="ltr">
-                      {node.stageNumber}
-                    </span>
-                    <span aria-hidden="true">/</span>
-                    <span className="font-medium text-[#F8FAFC]">{node.faName}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-[#A8B3C7]">{node.headline}</p>
-                </li>
-              ))}
+            <ol className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {GROWTH_NODES.map((node) => {
+                const accent = ACCENT_STYLES[node.accent];
+                return (
+                  <li
+                    key={node.id}
+                    className="soft-dark-subcard flex items-start gap-3 p-4"
+                  >
+                    <StageVisualIcon nodeId={node.id} size="sm" />
+                    <div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className={`font-mono ${accent.text}`} dir="ltr">
+                          {node.stageNumber}
+                        </span>
+                        <span className="font-semibold text-[#F8FAFC]">{node.faName}</span>
+                      </div>
+                      <p className="mt-1 text-xs leading-6 text-[#A8B3C7]">{node.headline}</p>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           </div>
         </div>
