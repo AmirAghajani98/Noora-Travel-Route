@@ -49,7 +49,11 @@ export interface JourneyControllerOptions {
 }
 
 const _accentColor = new THREE.Color();
+const _amberTunnelColor = new THREE.Color(0xf59e0b);
+const _violetSummitColor = new THREE.Color(GROWTH_COLORS.violetHex);
 const _lightTarget = new THREE.Vector3();
+const _cyanLightTarget = new THREE.Vector3();
+const _amberLightTarget = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
 
 function detectSoftwareWebGL(): boolean {
@@ -119,11 +123,13 @@ export class JourneyController {
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.DirectionalLight;
   private readonly travelerLight: THREE.PointLight;
+  private readonly leftCyanLight: THREE.PointLight;
+  private readonly rightAmberLight: THREE.PointLight;
   private readonly particles: THREE.Points;
   private readonly particlesGeo: THREE.BufferGeometry;
   private readonly particlesMat: THREE.PointsMaterial;
   private readonly particleTexture: THREE.CanvasTexture;
-  private readonly maxParticles = 160;
+  private readonly maxParticles = 56;
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNdc = new THREE.Vector2(0, 0);
@@ -131,6 +137,8 @@ export class JourneyController {
 
   private viewportWidth: number;
   private viewportHeight: number;
+  private viewportBottomInsetPx = 0;
+  private currentViewOffsetY = 0;
   private preset: ResponsiveScenePreset;
   private targetProgress: number;
   private renderedProgress: number;
@@ -245,9 +253,19 @@ export class JourneyController {
     counterBlueLight.position.set(10, -6, -18);
     this.scene.add(counterBlueLight);
 
-    this.travelerLight = new THREE.PointLight(GROWTH_COLORS.violetHex, 4.5, 24, 1.45);
+    this.travelerLight = new THREE.PointLight(GROWTH_COLORS.violetHex, 4.2, 24, 1.45);
     this.travelerLight.position.set(0, 2.2, 20);
     this.scene.add(this.travelerLight);
+
+    // Complementary cool-cyan (left) and warm-amber (right) tunnel bounce lights
+    // casting balanced metallic reflections onto the central brushed-steel walkway & circular ribs
+    this.leftCyanLight = new THREE.PointLight(0x38bdf8, 5.2, 24, 1.45);
+    this.leftCyanLight.position.set(-3.4, 2.6, 16);
+    this.scene.add(this.leftCyanLight);
+
+    this.rightAmberLight = new THREE.PointLight(0xf59e0b, 4.8, 24, 1.45);
+    this.rightAmberLight.position.set(3.4, 2.2, 16);
+    this.scene.add(this.rightAmberLight);
 
     // Soft atmospheric luminous dust distributed deterministically along the ascending corridor
     const particlePositions = new Float32Array(this.maxParticles * 3);
@@ -285,11 +303,11 @@ export class JourneyController {
 
     this.particleTexture = createCorridorParticleTexture();
     this.particlesMat = new THREE.PointsMaterial({
-      size: 0.24,
+      size: 0.16,
       map: this.particleTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.22,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       sizeAttenuation: true,
@@ -298,9 +316,12 @@ export class JourneyController {
     this.particles = new THREE.Points(this.particlesGeo, this.particlesMat);
     this.scene.add(this.particles);
 
-    // Core redesigned 3D journey modules
+    // Core redesigned 3D journey modules (with sharp grazing-angle anisotropy on walkway textures)
     this.materials = createGrowthMaterialLibrary(this.isSoftwareGl);
-    this.journeyPath = createJourneyPath(this.materials);
+    const maxAniso = this.isSoftwareGl
+      ? 1
+      : Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.journeyPath = createJourneyPath(this.materials, maxAniso);
     this.scene.add(this.journeyPath.group);
 
     this.landmarks = createJourneyLandmarks(this.materials);
@@ -374,6 +395,23 @@ export class JourneyController {
     this.ensureLoopRunning();
   }
 
+  public setViewportBottomInset(heightPx: number): void {
+    const next = Math.max(0, Math.round(heightPx));
+    if (Math.abs(next - this.viewportBottomInsetPx) < 2) return;
+    this.viewportBottomInsetPx = next;
+    this.ensureLoopRunning();
+  }
+
+  private applyCameraViewOffset(): void {
+    const w = this.viewportWidth;
+    const h = this.viewportHeight;
+    if (Math.abs(this.currentViewOffsetY) > 0.25) {
+      this.camera.setViewOffset(w, h, 0, this.currentViewOffsetY, w, h);
+    } else if (this.camera.view) {
+      this.camera.clearViewOffset();
+    }
+  }
+
   private readonly handleResize = (): void => {
     if (this.isDisposed) return;
     const width = Math.max(1, this.container.clientWidth);
@@ -388,6 +426,7 @@ export class JourneyController {
     }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.applyCameraViewOffset();
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, this.preset.maxDpr),
     );
@@ -520,20 +559,17 @@ export class JourneyController {
       const rawX = (_projVec.x * 0.5 + 0.5) * w;
       const rawY = (-_projVec.y * 0.5 + 0.5) * h;
 
-      // Reserve left margin for the vertical side station rail so cards never collide with it
-      const leftRailSafe = isMobile ? 56 : 168;
-      const rightEdgeSafe = isMobile ? 20 : 40;
-      const cardHalfWidth = isMobile ? 132 : 156;
+      // Reserve live margins for the top bar and the dynamically measured bottom dock HUD
+      const liveBottomClearance = Math.max(48, this.viewportBottomInsetPx + 18);
+      const horizontalEdgeSafe = isMobile ? 74 : 104;
+      const activeMinX = Math.min(w * 0.5, horizontalEdgeSafe);
+      const activeMaxX = Math.max(activeMinX, w - horizontalEdgeSafe);
+      const activeTopSafe = isMobile ? 94 : 104;
+      const activeBottomSafe = Math.max(activeTopSafe + 24, h - liveBottomClearance);
 
-      const activeMinX = Math.min(w * 0.5, leftRailSafe + cardHalfWidth);
-      const activeMaxX = Math.max(activeMinX, w - rightEdgeSafe - cardHalfWidth);
-      const activeTopSafe = isMobile ? 195 : 210;
-      const activeBottomSafe = isMobile ? h - 42 : h - 48;
-
-      const marginLeft = isMobile ? 58 : 164;
-      const marginRight = isMobile ? 44 : 74;
-      const topSafe = isMobile ? 76 : 86;
-      const bottomSafe = h - 38;
+      const marginX = isMobile ? 52 : 84;
+      const topSafe = isMobile ? 84 : 94;
+      const bottomSafe = Math.max(topSafe + 20, h - liveBottomClearance + 6);
 
       const sx = isActive ? THREE.MathUtils.clamp(rawX, activeMinX, activeMaxX) : rawX;
       const sy = isActive ? THREE.MathUtils.clamp(rawY, activeTopSafe, activeBottomSafe) : rawY;
@@ -541,8 +577,8 @@ export class JourneyController {
       const inBounds = isActive
         ? inFront
         : inFront &&
-          sx >= marginLeft &&
-          sx <= w - marginRight &&
+          sx >= marginX &&
+          sx <= w - marginX &&
           sy >= topSafe &&
           sy <= bottomSafe;
 
@@ -635,7 +671,12 @@ export class JourneyController {
       this.preset.targetSpreadZ,
     );
 
-    // 4. Update scroll-driven camera choreography
+    // 4. Update scroll-driven camera choreography + dynamic bottom-dock frustum offset
+    const isMobile = this.viewportWidth < 768;
+    const headerPx = isMobile ? 56 : 64;
+    const dockExpanded = this.viewportBottomInsetPx > 64;
+    const extraZPullback = isMobile && dockExpanded ? 0.65 : 0;
+
     this.cameraController.update(
       this.renderedProgress,
       dt,
@@ -643,28 +684,57 @@ export class JourneyController {
       this.smoothedPointerY,
       this.preset,
       this.reducedMotion,
+      extraZPullback,
     );
 
-    // 5. Project all 7 stage anchors into 2D screen space for floating title + icon cards
+    const desiredViewOffsetY = dockExpanded
+      ? isMobile
+        ? THREE.MathUtils.clamp(
+            (this.viewportBottomInsetPx - headerPx) * 0.6 + 18,
+            0,
+            this.viewportHeight * 0.25,
+          )
+        : THREE.MathUtils.clamp(
+            (this.viewportBottomInsetPx - headerPx) * 0.34,
+            0,
+            this.viewportHeight * 0.14,
+          )
+      : 0;
+
+    const offsetAlpha = dt === 0 || this.reducedMotion ? 1 : 1 - Math.exp(-9 * dt);
+    this.currentViewOffsetY += (desiredViewOffsetY - this.currentViewOffsetY) * offsetAlpha;
+    this.applyCameraViewOffset();
+
+    // 5. Project all 7 stage anchors into 2D screen space for floating waypoint pins
     this.projectStageMarkers(activeNodeId, effectiveHoveredId);
 
-    // 6. Synchronize travelling light and fog mood with camera progression
+    // 6. Synchronize travelling light, dual-tone tunnel bounce lights, and fog mood
     this.fog.density += (this.cameraController.currentFogDensity - this.fog.density) * 0.08;
 
+    const look = this.cameraController.currentLookTarget;
     if (activeNodeId) {
       const pos = this.landmarks.nodePositions.get(activeNodeId);
       if (pos) {
         _lightTarget.set(pos.x, pos.y + 1.2, pos.z + 2.4);
       }
     } else {
-      _lightTarget.set(
-        this.cameraController.currentLookTarget.x,
-        this.cameraController.currentLookTarget.y + 1.4,
-        this.cameraController.currentLookTarget.z + 3.2,
-      );
+      _lightTarget.set(look.x, look.y + 1.4, look.z + 3.2);
     }
 
-    this.travelerLight.position.lerp(_lightTarget, dt === 0 ? 1 : 0.1);
+    // Dual-tone left cyan & right amber corridor bounce lights sweeping ahead of the camera
+    const bounceZ = THREE.MathUtils.lerp(this.camera.position.z, look.z, 0.55);
+    const bounceY = THREE.MathUtils.lerp(this.camera.position.y, look.y, 0.55) + 1.25;
+    _cyanLightTarget.set(look.x - 3.3, bounceY + 0.35, bounceZ);
+    _amberLightTarget.set(look.x + 3.3, bounceY - 0.1, bounceZ);
+
+    const lightLerp = dt === 0 ? 1 : 0.1;
+    this.travelerLight.position.lerp(_lightTarget, lightLerp);
+    this.leftCyanLight.position.lerp(_cyanLightTarget, lightLerp);
+    this.rightAmberLight.position.lerp(_amberLightTarget, lightLerp);
+
+    const summitShift = smoothstep(0.68, 0.9, this.renderedProgress);
+    this.rightAmberLight.color.copy(_amberTunnelColor).lerp(_violetSummitColor, summitShift);
+
     _accentColor.setHex(this.cameraController.currentAccentHex);
     this.travelerLight.color.lerp(_accentColor, dt === 0 ? 1 : 0.08);
     this.rimLight.color.lerp(_accentColor, dt === 0 ? 1 : 0.05);

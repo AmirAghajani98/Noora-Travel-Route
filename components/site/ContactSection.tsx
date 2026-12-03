@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowLeft, Briefcase, CheckCircle2, Workflow } from 'lucide-react';
-import { useState } from 'react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { GROWTH_NODES } from '@/components/growth-network/config/growth-nodes';
 
 interface FormValues {
@@ -12,6 +12,9 @@ interface FormValues {
   message: string;
 }
 
+type FieldKey = 'name' | 'email' | 'message';
+type FieldErrors = Partial<Record<FieldKey, string>>;
+
 const INITIAL_VALUES: FormValues = {
   name: '',
   email: '',
@@ -20,31 +23,88 @@ const INITIAL_VALUES: FormValues = {
   message: '',
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateField(field: FieldKey, rawValue: string): string | undefined {
+  const value = rawValue.trim();
+  if (field === 'name') {
+    if (!value) return 'لطفاً نام و نام خانوادگی خود را وارد کنید.';
+    if (value.length < 2) return 'نام واردشده بسیار کوتاه است.';
+  }
+  if (field === 'email') {
+    if (!value) return 'وارد کردن ایمیل کاری الزامی است.';
+    if (!EMAIL_PATTERN.test(value)) return 'نشانی ایمیل معتبر نیست (مثال: name@company.com).';
+  }
+  if (field === 'message') {
+    if (!value) return 'لطفاً شرح کوتاهی از نیاز یا چالش رشد بنویسید.';
+    if (value.length < 15) return 'حداقل ۱۵ کاراکتر برای درک بهتر نیاز شما بنویسید.';
+  }
+  return undefined;
+}
+
 export default function ContactSection() {
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [preselectedNotice, setPreselectedNotice] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  // Listen for stage consultation events dispatched by the 3D Journey or Services cards
+  useEffect(() => {
+    const handleSelectConsultation = (event: Event) => {
+      const custom = event as CustomEvent<{ focusPillar?: string }>;
+      const pillar = custom.detail?.focusPillar;
+      if (!pillar) return;
+
+      setSubmitted(false);
+      setValues((prev) => ({ ...prev, focusPillar: pillar }));
+      setPreselectedNotice(pillar);
+    };
+
+    window.addEventListener('noorateam:select-consultation', handleSelectConsultation);
+    return () =>
+      window.removeEventListener('noorateam:select-consultation', handleSelectConsultation);
+  }, []);
+
+  const handleFieldChange = (field: keyof FormValues, nextValue: string) => {
+    setValues((prev) => ({ ...prev, [field]: nextValue }));
+    if (field === 'name' || field === 'email' || field === 'message') {
+      if (touched[field] || errors[field]) {
+        const nextErr = validateField(field, nextValue);
+        setErrors((prev) => ({ ...prev, [field]: nextErr }));
+      }
+    }
+  };
+
+  const handleFieldBlur = (field: FieldKey) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const nextErr = validateField(field, values[field]);
+    setErrors((prev) => ({ ...prev, [field]: nextErr }));
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedName = values.name.trim();
-    const trimmedEmail = values.email.trim();
-    const trimmedMessage = values.message.trim();
 
-    if (!trimmedName) {
-      setError('لطفاً نام و نام خانوادگی خود را وارد کنید.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('لطفاً یک نشانی ایمیل معتبر وارد کنید.');
-      return;
-    }
-    if (trimmedMessage.length < 10) {
-      setError('لطفاً شرح کوتاهی از اهداف رشد و نیاز فعلی کسب‌وکار خود بنویسید.');
+    const nextErrors: FieldErrors = {
+      name: validateField('name', values.name),
+      email: validateField('email', values.email),
+      message: validateField('message', values.message),
+    };
+
+    setTouched({ name: true, email: true, message: true });
+    setErrors(nextErrors);
+
+    const hasError = Boolean(nextErrors.name || nextErrors.email || nextErrors.message);
+    if (hasError) {
+      const firstInvalidId = nextErrors.name
+        ? 'contact-name'
+        : nextErrors.email
+          ? 'contact-email'
+          : 'contact-message';
+      document.getElementById(firstInvalidId)?.focus();
       return;
     }
 
-    setError(null);
     setSubmitted(true);
   };
 
@@ -52,104 +112,125 @@ export default function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative overflow-hidden bg-[#070B18] py-22 sm:py-30"
+      className="relative overflow-hidden bg-[#070B18] py-20 sm:py-28"
     >
-      {/* Luminous soft gradient top separator */}
       <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
 
-      {/* Subtle ambient glow matching the summit cyan & violet journey palette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px]"
-        style={{
-          background:
-            'radial-gradient(ellipse 62% 55% at 50% 0%, rgba(34, 211, 238, 0.065) 0%, rgba(139, 92, 246, 0.045) 48%, rgba(7, 11, 24, 0) 100%)',
-        }}
-      />
-
       <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
+          {/* Right Context Column (Hairline-separated, no nested boxed subcards) */}
           <div className="lg:col-span-5">
-            <p className="soft-dark-pill inline-flex items-center border-[#22D3EE]/35 px-3.5 py-1.5 text-xs font-medium text-[#67E8F9]">
-              همکاری با نوراتیم
+            <p className="flex items-center gap-2 text-xs font-medium text-[#CBD5E1]">
+              <span>همکاری با نوراتیم</span>
+              <span className="text-white/25" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-[#94A3B8]">جلسه ارزیابی استراتژیک</span>
             </p>
+
             <h2
               id="contact-heading"
-              className="mt-4 font-display text-3xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
+              className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
             >
               مرحلهٔ بعدی مسیر رشد خود را مهندسی کنید.
             </h2>
-            <p className="mt-4 text-sm leading-7 text-[#A8B3C7] sm:text-base">
+
+            <p className="mt-4 text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
               نقطهٔ فعلی سازمان خود را با ما در میان بگذارید؛ چه در مرحلهٔ پایه‌گذاری ساختار باشید،
               چه به دنبال افزایش نرخ تبدیل یا یکپارچه‌سازی داده‌ها و مقیاس‌پذیری.
             </p>
 
-            <dl className="mt-8 space-y-3.5 text-sm">
-              <div className="soft-dark-subcard flex items-start gap-3.5 p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#8B5CF6]/35 bg-[#8B5CF6]/14 text-[#C4B5FD]">
-                  <Briefcase className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <dt className="text-xs font-semibold text-[#F8FAFC]">حوزه‌های تخصصی</dt>
-                  <dd className="mt-1 text-xs leading-6 text-[#A8B3C7]">
-                    توسعه کسب‌وکار · جایگاه‌یابی برند · سیستم‌های رشد دیجیتال
-                  </dd>
-                </div>
+            <dl className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
+              <div className="py-4">
+                <dt className="text-xs font-semibold text-[#F8FAFC]">حوزه‌های تخصصی</dt>
+                <dd className="mt-1 text-xs leading-6 text-[#B8C4D8]">
+                  توسعه کسب‌وکار · جایگاه‌یابی برند · سیستم‌های رشد دیجیتال
+                </dd>
               </div>
 
-              <div className="soft-dark-subcard flex items-start gap-3.5 p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/14 text-[#67E8F9]">
-                  <Workflow className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <dt className="text-xs font-semibold text-[#F8FAFC]">مدل همکاری</dt>
-                  <dd className="mt-1 text-xs leading-6 text-[#A8B3C7]">
-                    ارزیابی ساختار · طراحی معماری یکپارچه · بهینه‌سازی مستمر
-                  </dd>
-                </div>
+              <div className="py-4">
+                <dt className="text-xs font-semibold text-[#F8FAFC]">مدل همکاری</dt>
+                <dd className="mt-1 text-xs leading-6 text-[#B8C4D8]">
+                  ارزیابی ساختار · طراحی معماری یکپارچه · بهینه‌سازی مستمر
+                </dd>
+              </div>
+
+              <div className="py-4">
+                <dt className="text-xs font-semibold text-[#F8FAFC]">فرآیند پاسخ‌گویی</dt>
+                <dd className="mt-1 text-xs leading-6 text-[#B8C4D8]">
+                  بررسی مستقیم توسط تیم استراتژی و هماهنگی جلسه ظرف یک روز کاری
+                </dd>
               </div>
             </dl>
           </div>
 
+          {/* Left Consultation Form Container */}
           <div className="lg:col-span-7">
-            <div className="soft-dark-panel p-6 sm:p-9">
+            <div className="soft-dark-panel p-6 sm:p-8">
               {submitted ? (
-                <div className="py-8" role="status" aria-live="polite">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#22D3EE]/40 bg-[#22D3EE]/14 text-[#22D3EE] shadow-[0_0_24px_-6px_rgba(34,211,238,0.45)]">
-                    <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                <div className="py-6" role="status" aria-live="polite">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.14] bg-white/[0.06] text-[#F8FAFC]">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                   </span>
+
                   <h3 className="mt-5 font-display text-xl font-semibold text-[#F8FAFC]">
-                    درخواست شما ثبت شد.
+                    درخواست جلسه مشاوره ثبت شد.
                   </h3>
-                  <p className="mt-2 max-w-md text-sm leading-7 text-[#A8B3C7]">
-                    سپاس از شما، {values.name}. تیم استراتژی نوراتیم درخواست شما با محوریت{' '}
-                    <span className="font-medium text-[#F8FAFC]">{values.focusPillar}</span> را
-                    بررسی کرده و از طریق{' '}
+
+                  <p className="mt-2.5 max-w-lg text-sm leading-7 text-[#B8C4D8]">
+                    سپاس از شما، <span className="font-medium text-[#F8FAFC]">{values.name}</span>.
+                    درخواست شما برای{' '}
+                    <span className="font-medium text-[#F8FAFC]">{values.focusPillar}</span> دریافت
+                    شد و تیم استراتژی از طریق{' '}
                     <span dir="ltr" className="font-mono text-xs text-[#F8FAFC]">
                       {values.email}
                     </span>{' '}
-                    با شما تماس می‌گیرد.
+                    ظرف یک روز کاری با شما تماس می‌گیرد.
                   </p>
+
                   <button
                     type="button"
                     onClick={() => {
                       setValues(INITIAL_VALUES);
+                      setErrors({});
+                      setTouched({});
+                      setPreselectedNotice(null);
                       setSubmitted(false);
                     }}
-                    className="soft-dark-pill mt-6 inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] cursor-pointer"
+                    className="btn-secondary-noora mt-6 inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
                   >
                     ارسال درخواست جدید
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                  {/* Contextual stage pre-selection notice */}
+                  {preselectedNotice && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-2.5 text-xs text-[#CBD5E1]">
+                      <span>
+                        ایستگاه انتخاب‌شده:{' '}
+                        <strong className="font-semibold text-[#F8FAFC]">
+                          {preselectedNotice}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPreselectedNotice(null)}
+                        aria-label="بستن اعلان مرحله انتخاب‌شده"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#94A3B8] transition-colors hover:text-[#F8FAFC] cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="contact-name"
                         className="block text-xs font-medium text-[#CBD5E1]"
                       >
-                        نام و نام خانوادگی
+                        نام و نام خانوادگی <span className="text-[#94A3B8]">*</span>
                       </label>
                       <input
                         id="contact-name"
@@ -157,13 +238,24 @@ export default function ContactSection() {
                         type="text"
                         required
                         autoComplete="name"
+                        aria-invalid={Boolean(errors.name)}
+                        aria-describedby={errors.name ? 'contact-name-error' : undefined}
                         value={values.name}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, name: e.target.value }))
-                        }
-                        placeholder="نام شما"
-                        className="soft-dark-input mt-2 block w-full px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+                        onChange={(e) => handleFieldChange('name', e.target.value)}
+                        onBlur={() => handleFieldBlur('name')}
+                        placeholder="مثال: سارا محمدی"
+                        className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
                       />
+                      {errors.name && (
+                        <p
+                          id="contact-name-error"
+                          role="alert"
+                          className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-300"
+                        >
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{errors.name}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -171,7 +263,7 @@ export default function ContactSection() {
                         htmlFor="contact-email"
                         className="block text-xs font-medium text-[#CBD5E1]"
                       >
-                        ایمیل کاری
+                        ایمیل کاری <span className="text-[#94A3B8]">*</span>
                       </label>
                       <input
                         id="contact-email"
@@ -180,13 +272,24 @@ export default function ContactSection() {
                         dir="ltr"
                         required
                         autoComplete="email"
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? 'contact-email-error' : undefined}
                         value={values.email}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, email: e.target.value }))
-                        }
+                        onChange={(e) => handleFieldChange('email', e.target.value)}
+                        onBlur={() => handleFieldBlur('email')}
                         placeholder="name@company.com"
-                        className="soft-dark-input mt-2 block w-full px-4 py-3 text-left text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+                        className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-left text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
                       />
+                      {errors.email && (
+                        <p
+                          id="contact-email-error"
+                          role="alert"
+                          className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-300"
+                        >
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{errors.email}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -204,11 +307,9 @@ export default function ContactSection() {
                         type="text"
                         autoComplete="organization"
                         value={values.company}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, company: e.target.value }))
-                        }
-                        placeholder="نام شرکت یا محصول"
-                        className="soft-dark-input mt-2 block w-full px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+                        onChange={(e) => handleFieldChange('company', e.target.value)}
+                        placeholder="نام شرکت یا محصول (اختیاری)"
+                        className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
                       />
                     </div>
 
@@ -219,27 +320,31 @@ export default function ContactSection() {
                       >
                         ایستگاه اولویت فعلی
                       </label>
-                      <select
-                        id="contact-pillar"
-                        name="focusPillar"
-                        value={values.focusPillar}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, focusPillar: e.target.value }))
-                        }
-                        className="soft-dark-input mt-2 block w-full px-4 py-3 text-sm text-[#F8FAFC]"
-                      >
-                        <option value="سیستم جامع و یکپارچه رشد">
-                          سیستم جامع و یکپارچه رشد
-                        </option>
-                        {GROWTH_NODES.map((node) => (
-                          <option
-                            key={node.id}
-                            value={`${node.stageNumber} / ${node.faName}`}
-                          >
-                            {node.stageNumber} / {node.faName}
+                      <div className="relative mt-2">
+                        <select
+                          id="contact-pillar"
+                          name="focusPillar"
+                          value={values.focusPillar}
+                          onChange={(e) => handleFieldChange('focusPillar', e.target.value)}
+                          className="soft-dark-input block w-full appearance-none py-2.5 pl-10 pr-3.5 text-sm text-[#F8FAFC]"
+                        >
+                          <option value="سیستم جامع و یکپارچه رشد">
+                            سیستم جامع و یکپارچه رشد
                           </option>
-                        ))}
-                      </select>
+                          {GROWTH_NODES.map((node) => (
+                            <option
+                              key={node.id}
+                              value={`${node.stageNumber} / ${node.faName}`}
+                            >
+                              {node.stageNumber} / {node.faName}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+                          aria-hidden="true"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -248,38 +353,40 @@ export default function ContactSection() {
                       htmlFor="contact-message"
                       className="block text-xs font-medium text-[#CBD5E1]"
                     >
-                      شرح کوتاه پروژه یا چالش رشد
+                      شرح کوتاه پروژه یا چالش رشد <span className="text-[#94A3B8]">*</span>
                     </label>
                     <textarea
                       id="contact-message"
                       name="message"
                       rows={4}
                       required
+                      aria-invalid={Boolean(errors.message)}
+                      aria-describedby={errors.message ? 'contact-message-error' : undefined}
                       value={values.message}
-                      onChange={(e) =>
-                        setValues((prev) => ({ ...prev, message: e.target.value }))
-                      }
+                      onChange={(e) => handleFieldChange('message', e.target.value)}
+                      onBlur={() => handleFieldBlur('message')}
                       placeholder="اولویت‌های فعلی، گلوگاه‌های رشد یا بازهٔ زمانی مدنظر خود را بنویسید."
-                      className="soft-dark-input mt-2 block w-full px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+                      className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
                     />
+                    {errors.message && (
+                      <p
+                        id="contact-message-error"
+                        role="alert"
+                        className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-300"
+                      >
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{errors.message}</span>
+                      </p>
+                    )}
                   </div>
 
-                  {error && (
-                    <p
-                      role="alert"
-                      className="rounded-2xl border border-rose-400/35 bg-rose-500/12 px-4 py-2.5 text-xs font-medium text-rose-300 shadow-[0_0_18px_-8px_rgba(244,63,94,0.45)]"
-                    >
-                      {error}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                    <span className="text-xs text-[#64748B]">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                    <span className="text-xs text-[#94A3B8]">
                       گفت‌وگوی محرمانه · بررسی مستقیم توسط تیم استراتژی
                     </span>
                     <button
                       type="submit"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#A78BFA]/50 bg-gradient-to-l from-[#7C3AED] to-[#4F46E5] px-6 py-2.5 text-sm font-medium text-[#F8FAFC] shadow-[0_12px_28px_-10px_rgba(124,58,237,0.7),0_0_22px_-6px_rgba(139,92,246,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all hover:border-[#C4B5FD]/70 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] whitespace-nowrap cursor-pointer"
+                      className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
                     >
                       <span>رزرو جلسهٔ مشاوره</span>
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />

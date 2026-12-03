@@ -138,7 +138,7 @@ export default function JourneyCanvas({
                 return (
                   <li
                     key={node.id}
-                    className="soft-dark-subcard flex items-start gap-3 p-4"
+                    className="flex items-start gap-3 rounded-xl border border-white/[0.1] bg-[#0B1228]/90 p-4"
                   >
                     <StageVisualIcon nodeId={node.id} size="sm" />
                     <div>
@@ -148,7 +148,7 @@ export default function JourneyCanvas({
                         </span>
                         <span className="font-semibold text-[#F8FAFC]">{node.faName}</span>
                       </div>
-                      <p className="mt-1 text-xs leading-6 text-[#A8B3C7]">{node.headline}</p>
+                      <p className="mt-1 text-xs leading-6 text-[#B8C4D8]">{node.headline}</p>
                     </div>
                   </li>
                 );

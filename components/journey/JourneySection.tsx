@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
 import { clamp01 } from '@/components/growth-network/config/scene-settings';
 import {
@@ -23,7 +23,7 @@ const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
       className="flex h-full w-full items-center justify-center bg-[#070B18]"
       aria-busy="true"
     >
-      <div className="h-14 w-14 rounded-full border border-white/[0.1] border-t-[#8B5CF6]/80 animate-spin" />
+      <div className="h-12 w-12 rounded-full border border-white/[0.1] border-t-[#8B5CF6]/80 animate-spin" />
     </div>
   ),
 });
@@ -38,6 +38,7 @@ export default function JourneySection() {
   const controllerRef = useRef<JourneyController | null>(null);
   const stageMarkersRef = useRef<JourneyStageMarkersHandle | null>(null);
   const progressRef = useRef<number>(0);
+  const dockHeightRef = useRef<number>(0);
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<GrowthNodeId | null>(null);
@@ -127,7 +128,13 @@ export default function JourneySection() {
     controllerRef.current = controller;
     if (controller) {
       controller.setProgress(progressRef.current);
+      controller.setViewportBottomInset(dockHeightRef.current);
     }
+  }, []);
+
+  const handleDockHeightChange = useCallback((heightPx: number) => {
+    dockHeightRef.current = heightPx;
+    controllerRef.current?.setViewportBottomInset(heightPx);
   }, []);
 
   const travelToProgress = useCallback(
@@ -158,6 +165,58 @@ export default function JourneySection() {
     },
     [reducedMotion],
   );
+
+  // Compute current stage index for crisp Prev / Next stepping
+  const currentStageIndex = useMemo(() => {
+    const idx = JOURNEY_STAGES.findIndex((s) => s.id === uiState.stage.id);
+    return idx >= 0 ? idx : 0;
+  }, [uiState.stage.id]);
+
+  const canStepPrev = currentStageIndex > 0;
+  const canStepNext = currentStageIndex < JOURNEY_STAGES.length - 1;
+
+  const handleStepPrev = useCallback(() => {
+    if (currentStageIndex <= 0) return;
+    travelToProgress(JOURNEY_STAGES[currentStageIndex - 1].focusProgress);
+  }, [currentStageIndex, travelToProgress]);
+
+  const handleStepNext = useCallback(() => {
+    if (currentStageIndex >= JOURNEY_STAGES.length - 1) return;
+    travelToProgress(JOURNEY_STAGES[currentStageIndex + 1].focusProgress);
+  }, [currentStageIndex, travelToProgress]);
+
+  // Keyboard step navigation (ArrowLeft / ArrowRight when journey is active in viewport)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const inJourneyViewport = rect.top <= 40 && rect.bottom >= window.innerHeight * 0.65;
+      if (!inJourneyViewport) return;
+
+      // In RTL: Left arrow advances forward through stages; Right arrow returns to previous
+      if (event.key === 'ArrowLeft' && canStepNext) {
+        event.preventDefault();
+        handleStepNext();
+      } else if (event.key === 'ArrowRight' && canStepPrev) {
+        event.preventDefault();
+        handleStepPrev();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canStepNext, canStepPrev, handleStepNext, handleStepPrev]);
 
   // Listen for stage jump events dispatched by the Services section below
   useEffect(() => {
@@ -201,15 +260,28 @@ export default function JourneySection() {
     travelToProgress(0.205);
   }, [travelToProgress]);
 
+  const handleSkipToServices = useCallback(() => {
+    document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const handleConsultStage = useCallback((focusPillar: string) => {
+    window.dispatchEvent(
+      new CustomEvent('noorateam:select-consultation', {
+        detail: { focusPillar },
+      }),
+    );
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
   return (
     <section
       id="journey"
       ref={trackRef}
-      aria-label="NOORATEAM Immersive 3D Business Growth Journey"
+      aria-label="مسیر سه‌بعدی تعاملی رشد کسب‌وکار در نوراتیم"
       className={
         reducedMotion
           ? 'relative h-[92vh] min-h-[640px] w-full bg-[#070B18]'
-          : 'relative h-[700vh] w-full bg-[#070B18] md:h-[860vh]'
+          : 'relative h-[520vh] w-full bg-[#070B18] md:h-[620vh]'
       }
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
@@ -235,8 +307,15 @@ export default function JourneySection() {
           hoveredNodeId={hoveredNodeId}
           progressPercent={uiState.progressPercent}
           reducedMotion={reducedMotion}
+          canStepPrev={canStepPrev}
+          canStepNext={canStepNext}
           onSelectProgress={travelToProgress}
+          onStepPrev={handleStepPrev}
+          onStepNext={handleStepNext}
           onBeginJourney={handleBeginJourney}
+          onSkipToServices={handleSkipToServices}
+          onConsultStage={handleConsultStage}
+          onDockHeightChange={handleDockHeightChange}
         />
       </div>
     </section>

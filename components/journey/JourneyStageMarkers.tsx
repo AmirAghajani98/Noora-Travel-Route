@@ -6,8 +6,6 @@ import {
   type GrowthNodeId,
 } from '@/components/growth-network/config/growth-nodes';
 import type { ProjectedStageMarker } from './JourneyController';
-import { ACCENT_STYLES } from './stage-icons';
-import StageVisualIcon from './StageVisualIcon';
 
 export interface JourneyStageMarkersHandle {
   updateMarkers(markers: readonly ProjectedStageMarker[], viewportWidth: number): void;
@@ -22,11 +20,9 @@ interface JourneyStageMarkersProps {
 }
 
 /**
- * Real-time 3D-to-2D spatially synced floating stage markers.
- * - Approaching/distant stages appear as compact minimal title + icon pills.
- * - Arriving at the active stage smoothly reveals its headline and concise
- *   description directly alongside its title beside the 3D luminous station,
- *   keeping the central neon pathway completely unobstructed.
+ * Quiet, minimal 3D-to-2D spatial waypoint pins.
+ * Displays only a subtle hairline number + Persian title above each 3D sculpture
+ * so the 3D landmark remains the sole visual anchor without duplicating bottom-dock chrome.
  */
 export default function JourneyStageMarkers({
   markersRef,
@@ -52,7 +48,7 @@ export default function JourneyStageMarkers({
               if (a.isHovered !== b.isHovered) return a.isHovered ? -1 : 1;
               return a.distance - b.distance;
             })
-            .slice(0, 3);
+            .slice(0, 2);
           allowedSet = new Set(candidates.map((c) => c.nodeId));
         }
 
@@ -81,10 +77,9 @@ export default function JourneyStageMarkers({
   return (
     <div
       className="pointer-events-none absolute inset-0 z-[8] overflow-hidden"
-      aria-label="نشانگرهای شناور مراحل مسیر رشد"
+      aria-label="نشانگرهای ایستگاه‌های مسیر رشد"
     >
       {GROWTH_NODES.map((node) => {
-        const accent = ACCENT_STYLES[node.accent];
         const isActive = activeNodeId === node.id;
         const isHovered = hoveredNodeId === node.id;
         const isHighlighted = isActive || isHovered;
@@ -110,71 +105,37 @@ export default function JourneyStageMarkers({
             }}
             className="group absolute left-0 top-0 flex flex-col items-center will-change-transform focus-visible:outline-none cursor-pointer"
           >
-            {/* Stage Card: Unified Soft Dark pill when inactive; expands cleanly with inline description when active */}
+            {/* Quiet Minimal Spatial Label */}
             <div
-              className={`rounded-2xl border text-right transition-all duration-300 ${
-                isActive
-                  ? `w-[256px] sm:w-[292px] ${accent.activeBorder} bg-gradient-to-b from-[#101938]/95 to-[#080F24]/96 px-3.5 py-3 ${accent.glowShadow}`
-                  : isHovered
-                    ? `${accent.activeBorder} bg-gradient-to-b from-[#111B3C]/95 to-[#091128]/96 px-3 py-2 ${accent.glowShadow}`
-                    : `${accent.border} bg-gradient-to-b from-[#0E1734]/90 to-[#080E22]/92 px-3 py-1.5 shadow-[0_10px_28px_-14px_rgba(2,6,20,0.85),0_0_16px_-10px_rgba(139,92,246,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-white/[0.28]`
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-150 ${
+                isHighlighted
+                  ? 'border-white/30 bg-[#0B1226]/92 text-[#F8FAFC]'
+                  : 'border-white/[0.12] bg-[#080E20]/82 text-[#CBD5E1] hover:border-white/25 hover:text-[#F8FAFC]'
               }`}
             >
-              {/* Header Row: Visual Icon/Artwork + Number + Stage Title */}
-              <div className="flex items-center gap-2.5">
-                <StageVisualIcon nodeId={node.id} size={isActive ? 'md' : 'sm'} />
-
-                <div className="min-w-0 flex-1 leading-none">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      dir="ltr"
-                      className={`font-mono text-[10px] font-semibold tabular-nums tracking-wider ${accent.text}`}
-                    >
-                      {node.stageNumber}
-                    </span>
-                    <span className="whitespace-nowrap text-xs font-semibold text-[#F8FAFC] sm:text-[13px]">
-                      {node.faName}
-                    </span>
-                  </div>
-                  {isActive && (
-                    <span
-                      dir="ltr"
-                      className="mt-1 block font-mono text-[9px] tracking-[0.14em] text-[#64748B]"
-                    >
-                      {node.name}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Inline Stage Description shown right alongside the title when arriving at this station */}
-              {isActive && (
-                <div className="mt-2.5 border-t border-white/[0.08] pt-2.5">
-                  <p className="font-display text-xs font-semibold leading-5 text-[#F8FAFC] sm:text-[13px]">
-                    {node.headline}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#A8B3C7] sm:text-xs">
-                    {node.concept}
-                  </p>
-                </div>
-              )}
+              <span
+                dir="ltr"
+                className="font-mono text-[10px] font-medium tabular-nums text-[#94A3B8]"
+              >
+                {node.stageNumber}
+              </span>
+              <span className="whitespace-nowrap text-[11px] font-medium">
+                {node.faName}
+              </span>
             </div>
 
-            {/* Minimal Neon Connector Stem + Pinpoint linking directly to the 3D orbital station */}
+            {/* Subtle Neutral Stem + Pinpoint */}
             <span
               aria-hidden="true"
-              className={`w-[1.5px] transition-all duration-300 ${
-                isActive ? 'h-5 opacity-95' : isHighlighted ? 'h-4 opacity-80' : 'h-3 opacity-45'
+              className={`w-px bg-gradient-to-b from-white/35 to-white/5 transition-all duration-150 ${
+                isActive ? 'h-4 opacity-90' : isHighlighted ? 'h-3.5 opacity-70' : 'h-2.5 opacity-40'
               }`}
-              style={{
-                background: `linear-gradient(to bottom, ${accent.hex}, rgba(255,255,255,0.12))`,
-              }}
             />
             <span
               aria-hidden="true"
-              className={`h-2 w-2 rounded-full border border-white/70 transition-transform ${
-                accent.dotBg
-              } ${isHighlighted ? 'scale-115' : 'scale-90 opacity-75'}`}
+              className={`h-1.5 w-1.5 rounded-full transition-transform duration-150 ${
+                isHighlighted ? 'scale-125 bg-[#F8FAFC]' : 'bg-white/55'
+              }`}
             />
           </button>
         );

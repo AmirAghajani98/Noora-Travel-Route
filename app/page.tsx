@@ -1,4 +1,4 @@
-import { Activity, Layers, Network } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import JourneySection from '@/components/journey/JourneySection';
 import CapabilitiesOverview from '@/components/site/CapabilitiesOverview';
 import ContactSection from '@/components/site/ContactSection';
@@ -7,33 +7,24 @@ import SiteHeader from '@/components/site/SiteHeader';
 const WHY_NOORATEAM_PILLARS = [
   {
     index: '01',
-    icon: Layers,
-    cardGlow: 'soft-dark-card-violet',
-    iconTone: 'bg-[#8B5CF6]/14 border-[#8B5CF6]/35 text-[#C4B5FD]',
-    numTone: 'text-[#A78BFA]',
     title: 'تقدم ساختار بر شتاب',
     description:
-      'افزایش بودجهٔ بازاریابی فقط آنچه زیر سطح وجود دارد را بزرگ‌تر می‌کند. ما پیش از مقیاس‌دهی، زیرساخت و جایگاه‌یابی را دقیق و شفاف می‌کنیم.',
+      'افزایش بودجهٔ بازاریابی فقط آنچه زیر سطح وجود دارد را بزرگ‌تر می‌کند. پیش از مقیاس‌دهی، زیرساخت محصول، پیام برند و جایگاه‌یابی بازار شفاف و مستحکم می‌شود.',
+    deliverable: 'نقشهٔ معماری رشد و اولویت‌بندی گلوگاه‌ها پیش از اجرای کمپین',
   },
   {
     index: '02',
-    icon: Network,
-    cardGlow: 'soft-dark-card-blue',
-    iconTone: 'bg-[#3B82F6]/14 border-[#3B82F6]/35 text-[#93C5FD]',
-    numTone: 'text-[#60A5FA]',
     title: 'معماری متصل، نه اقدام‌های پراکنده',
     description:
-      'حضور برند، ارتباط با مخاطب، مسیر تبدیل و فرآیندهای عملیاتی به عنوان اجزای یک سیستم یکپارچه طراحی می‌شوند، نه کمپین‌های جدا از هم.',
+      'حضور برند، ارتباط با مخاطب، مسیر تبدیل و فرآیندهای عملیاتی به عنوان اجزای یک سیستم واحد طراحی می‌شوند تا هر کانال عملکرد کانال بعدی را تقویت کند.',
+    deliverable: 'هم‌راستایی تیم‌های برند، محصول و فروش حول یک قیف واحد',
   },
   {
     index: '03',
-    icon: Activity,
-    cardGlow: 'soft-dark-card-cyan',
-    iconTone: 'bg-[#22D3EE]/14 border-[#22D3EE]/35 text-[#67E8F9]',
-    numTone: 'text-[#22D3EE]',
     title: 'کالیبراسیون مستمر با داده',
     description:
-      'هوشمندی داده‌محور به صورت پیوسته به مراحل قبلی بازخورد می‌دهد تا بهینه‌سازی و توسعهٔ بازار بر پایهٔ واقعیت عددی پیش برود.',
+      'هوشمندی داده‌محور به صورت پیوسته به مراحل قبلی بازخورد می‌دهد تا بهینه‌سازی و ورود به بازارهای جدید بر پایهٔ شواهد عددی و نه حدس انجام شود.',
+    deliverable: 'چرخه‌های ارزیابی ماهانه و بهبود پیوسته نرخ تبدیل و نگهداشت',
   },
 ] as const;
 
@@ -43,128 +34,151 @@ export default function HomePage() {
       <SiteHeader />
 
       <main>
-        {/* Sections 01–10: Minimal Neon 3D Growth Journey & Inline Floating Waypoint Markers */}
+        {/* Interactive 3D Growth Journey with Stationary Bottom Dock HUD */}
         <JourneySection />
 
-        {/* Section 11: Services — Seven Connected Growth Disciplines */}
+        {/* Services: Seven Connected Growth Disciplines (Balanced 6+1 Bento) */}
         <CapabilitiesOverview />
 
-        {/* Section 12: Why NOORATEAM — Unified Soft Dark Bento Pillars */}
+        {/* Why NOORATEAM: Asymmetric Architectural Split with Hairline Dividers */}
         <section
           id="why-noorateam"
           aria-labelledby="why-noorateam-heading"
-          className="relative overflow-hidden bg-[#090F22] py-22 sm:py-30"
+          className="relative overflow-hidden bg-[#0A1022] py-20 sm:py-28"
         >
           <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[380px]"
-            style={{
-              background:
-                'radial-gradient(ellipse 62% 55% at 50% 0%, rgba(59, 130, 246, 0.08) 0%, rgba(139, 92, 246, 0.04) 52%, rgba(9, 15, 34, 0) 100%)',
-            }}
-          />
-
           <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-            <div className="max-w-2xl">
-              <p className="soft-dark-pill inline-flex items-center border-[#3B82F6]/35 px-3.5 py-1.5 text-xs font-medium text-[#93C5FD]">
-                چرا نوراتیم
-              </p>
-              <h2
-                id="why-noorateam-heading"
-                className="mt-4 font-display text-3xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
-              >
-                تحول واقعی از مسیر ساختار، هم‌راستایی و بهبود مستمر می‌گذرد.
-              </h2>
-              <p className="mt-4 text-sm leading-7 text-[#A8B3C7] sm:text-base">
-                نوراتیم به جای ارائهٔ خدمات مقطعی و منفصل، معماری رشد دیجیتال کسب‌وکار را به شکل
-                یک سیستم زنده و مقیاس‌پذیر طراحی و هدایت می‌کند.
-              </p>
-            </div>
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+              {/* Right Editorial Thesis Column */}
+              <div className="lg:col-span-5">
+                <p className="flex items-center gap-2 text-xs font-medium text-[#CBD5E1]">
+                  <span>چرا نوراتیم</span>
+                  <span className="text-white/25" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-[#94A3B8]">اصول معماری رشد</span>
+                </p>
 
-            <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {WHY_NOORATEAM_PILLARS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <article
+                <h2
+                  id="why-noorateam-heading"
+                  className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
+                >
+                  تحول واقعی از مسیر ساختار، هم‌راستایی و بهبود مستمر می‌گذرد.
+                </h2>
+
+                <p className="mt-4 text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
+                  نوراتیم به جای ارائهٔ خدمات مقطعی و منفصل، معماری رشد دیجیتال کسب‌وکار را به
+                  شکل یک سیستم زنده، قابل سنجش و مقیاس‌پذیر طراحی و هدایت می‌کند.
+                </p>
+
+                <dl className="mt-8 grid grid-cols-2 gap-6 border-t border-white/[0.08] pt-6">
+                  <div>
+                    <dt className="text-xs text-[#94A3B8]">چارچوب اجرا</dt>
+                    <dd className="mt-1.5 text-sm font-medium text-[#F8FAFC]">
+                      سیستم ۷ مرحله‌ای متصل
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#94A3B8]">مبنای تصمیم‌گیری</dt>
+                    <dd className="mt-1.5 text-sm font-medium text-[#F8FAFC]">
+                      داده و حلقه بازخورد زنده
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Left Hairline-Separated Numbered Principles */}
+              <ol className="divide-y divide-white/[0.08] border-y border-white/[0.08] lg:col-span-7">
+                {WHY_NOORATEAM_PILLARS.map((item) => (
+                  <li
                     key={item.index}
-                    className={`soft-dark-card ${item.cardGlow} group p-7 sm:p-8`}
+                    className="grid grid-cols-1 gap-3 py-7 sm:grid-cols-12 sm:gap-6 sm:py-8"
                   >
-                    <div className="flex items-center justify-between gap-4">
+                    <div className="sm:col-span-2">
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-105 ${item.iconTone}`}
-                      >
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <span
-                        className={`font-mono text-xs font-semibold tabular-nums ${item.numTone}`}
                         dir="ltr"
+                        className="font-mono text-sm font-medium tabular-nums text-[#94A3B8]"
                       >
                         {item.index}
                       </span>
                     </div>
 
-                    <h3 className="mt-6 font-display text-lg font-semibold text-[#F8FAFC]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-7 text-[#A8B3C7]">{item.description}</p>
-                  </article>
-                );
-              })}
+                    <div className="sm:col-span-10">
+                      <h3 className="font-display text-lg font-semibold text-[#F8FAFC] sm:text-xl">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-7 text-[#B8C4D8]">
+                        {item.description}
+                      </p>
+                      <p className="mt-3 text-xs leading-6 text-[#94A3B8]">
+                        <span className="font-medium text-[#CBD5E1]">خروجی کلیدی: </span>
+                        {item.deliverable}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
 
-        {/* Section 13: Final Call to Action & Strategy Consultation */}
+        {/* Final Call to Action & Context-Aware Strategy Consultation */}
         <ContactSection />
       </main>
 
-      {/* Section 14: Unified Soft Dark Rounded Footer */}
-      <footer className="relative bg-[#070B18] py-10">
-        <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-          <div className="soft-dark-panel flex flex-col items-start justify-between gap-5 px-6 py-6 sm:flex-row sm:items-center sm:px-8">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
-              <span
-                dir="ltr"
-                className="font-latin font-semibold tracking-[0.18em] text-[#F8FAFC]"
-              >
-                NOORATEAM
-              </span>
-              <span className="h-3 w-px bg-white/[0.14]" aria-hidden="true" />
-              <span>توسعه کسب‌وکار و معماری رشد دیجیتال</span>
-            </div>
-
-            <nav
-              aria-label="لینک‌های فوتر"
-              className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]"
+      {/* Quiet Architectural Footer */}
+      <footer className="relative border-t border-white/[0.08] bg-[#070B18] py-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-8 lg:px-12">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
+            <span
+              dir="ltr"
+              className="font-latin font-semibold tracking-[0.18em] text-[#F8FAFC]"
             >
+              NOORATEAM
+            </span>
+            <span className="text-white/20" aria-hidden="true">
+              ·
+            </span>
+            <span>توسعه کسب‌وکار و معماری رشد دیجیتال</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
+            <nav aria-label="لینک‌های فوتر" className="flex flex-wrap items-center gap-5">
               <a
                 href="#journey"
-                className="rounded-full border border-transparent px-3 py-1.5 transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
+                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 مسیر رشد
               </a>
               <a
                 href="#services"
-                className="rounded-full border border-transparent px-3 py-1.5 transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
+                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 خدمات
               </a>
               <a
                 href="#why-noorateam"
-                className="rounded-full border border-transparent px-3 py-1.5 transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
+                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 چرا نوراتیم
               </a>
               <a
                 href="#contact"
-                className="rounded-full border border-transparent px-3 py-1.5 transition-all hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
+                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 تماس
               </a>
             </nav>
+
+            <a
+              href="#journey"
+              aria-label="بازگشت به بالای صفحه"
+              className="inline-flex items-center gap-1.5 text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            >
+              <span>بالای صفحه</span>
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </footer>

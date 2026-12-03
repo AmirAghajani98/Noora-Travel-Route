@@ -1,8 +1,17 @@
 'use client';
 
-import { ArrowDown, ArrowLeft, ChevronLeft, ChevronRight, Flag, Sparkles } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Compass,
+  Flag,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GROWTH_NODE_MAP,
   GROWTH_NODES,
@@ -13,184 +22,348 @@ import {
   JOURNEY_STAGES,
   type JourneyStageDescriptor,
 } from './config/journey-stages';
-import { ACCENT_STYLES, ECOSYSTEM_ICON } from './stage-icons';
+import { ECOSYSTEM_ICON } from './stage-icons';
+import StageVisualIcon from './StageVisualIcon';
 
 interface JourneyOverlayProps {
   activeStage: JourneyStageDescriptor;
   hoveredNodeId: GrowthNodeId | null;
   progressPercent: number;
   reducedMotion: boolean;
+  canStepPrev: boolean;
+  canStepNext: boolean;
   onSelectProgress: (progress: number) => void;
+  onStepPrev: () => void;
+  onStepNext: () => void;
   onBeginJourney: () => void;
+  onSkipToServices: () => void;
+  onConsultStage: (focusPillar: string) => void;
+  onDockHeightChange: (heightPx: number) => void;
 }
 
 export default function JourneyOverlay({
   activeStage,
   progressPercent,
   reducedMotion,
+  canStepPrev,
+  canStepNext,
   onSelectProgress,
+  onStepPrev,
+  onStepNext,
   onBeginJourney,
+  onSkipToServices,
+  onConsultStage,
+  onDockHeightChange,
 }: JourneyOverlayProps) {
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const dockWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  // Measure live bottom dock height so the 3D camera dynamically frames
+  // above the panel with zero mobile occlusion.
+  useEffect(() => {
+    const el = dockWrapperRef.current;
+    if (!el) return;
+
+    const reportHeight = () => {
+      const rect = el.getBoundingClientRect();
+      const bottomPad = window.innerWidth < 640 ? 12 : 24;
+      onDockHeightChange(dockCollapsed ? 0 : Math.ceil(rect.height + bottomPad));
+    };
+
+    reportHeight();
+    const ro = new ResizeObserver(reportHeight);
+    ro.observe(el);
+    window.addEventListener('resize', reportHeight, { passive: true });
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', reportHeight);
+    };
+  }, [dockCollapsed, activeStage.id, onDockHeightChange]);
+
+  // Keyboard shortcut 'H' toggles Cinema / Zen Mode (collapsed HUD)
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key.toLowerCase() === 'h' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        setDockCollapsed((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
 
   const EcosystemIcon = ECOSYSTEM_ICON;
+  const activeNode = activeStage.nodeId ? GROWTH_NODE_MAP[activeStage.nodeId] : null;
+  const compactStageLabel = activeNode
+    ? `${activeNode.stageNumber} · ${activeNode.faName}`
+    : activeStage.title;
 
   const transition = reducedMotion
     ? { duration: 0.01 }
-    : { duration: 0.34, ease: [0.16, 1, 0.3, 1] as const };
+    : { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const };
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 px-4 pb-6 pt-24 sm:px-8 sm:pt-28 lg:px-12">
-      {/* Main Top-Right Narrative Zone — Clean Hero & Summit Only (Stages 01–07 display inline beside their 3D markers) */}
-      <div className="max-w-md sm:max-w-lg">
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-3 pb-3 pt-18 sm:px-8 sm:pb-6 sm:pt-24 lg:px-12">
+      {/* Top Opening Frame — Calm Architectural Hero ONLY on the Hero stage */}
+      <div className="mx-auto w-full max-w-7xl">
         <AnimatePresence mode="wait">
           {activeStage.kind === 'hero' && (
             <motion.div
               key="journey-hero"
-              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
               transition={transition}
-              className="pointer-events-auto"
+              className="pointer-events-auto max-w-lg"
             >
-              <p className="inline-flex items-center gap-2 text-xs font-medium text-[#A8B3C7]">
-                <span className="font-mono tracking-wider text-[#A78BFA]" dir="ltr">
+              <p className="flex items-center gap-2 text-xs font-medium text-[#94A3B8]">
+                <span className="font-latin tracking-[0.14em] text-[#CBD5E1]" dir="ltr">
                   NOORATEAM
                 </span>
-                <span className="h-3 w-px bg-white/[0.16]" aria-hidden="true" />
+                <span className="text-white/25" aria-hidden="true">
+                  ·
+                </span>
                 <span>معماری رشد دیجیتال</span>
               </p>
 
-              <h1 className="mt-3.5 font-display text-[clamp(1.85rem,3.4vw,3rem)] font-semibold leading-[1.26] tracking-tight text-[#F8FAFC] [text-wrap:balance]">
+              <h1 className="mt-2.5 font-display text-[clamp(1.65rem,3.6vw,3rem)] font-semibold leading-[1.24] tracking-tight text-[#F8FAFC] sm:mt-3 [text-wrap:balance]">
                 {activeStage.headline}
               </h1>
 
-              <p className="mt-3.5 max-w-md text-sm leading-7 text-[#A8B3C7]">
-                با اسکرول، در امتداد هفت ایستگاه کلیدی رشد از زیرساخت تا هوشمندی یکپارچه حرکت کنید.
+              <p className="mt-2.5 max-w-md text-xs leading-6 text-[#B8C4D8] sm:mt-3.5 sm:text-[15px] sm:leading-7">
+                با اسکرول یا کنترل‌های مسیر، هفت ایستگاه کلیدی رشد را از زیرساخت تا هوشمندی
+                یکپارچه دنبال کنید.
               </p>
 
-              <div className="mt-6">
+              <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
                 <button
                   type="button"
                   onClick={onBeginJourney}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#A78BFA]/50 bg-gradient-to-l from-[#7C3AED] to-[#4F46E5] px-5 py-2.5 text-sm font-medium text-[#F8FAFC] shadow-[0_12px_28px_-10px_rgba(124,58,237,0.7),0_0_22px_-6px_rgba(139,92,246,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all hover:border-[#C4B5FD]/70 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] whitespace-nowrap cursor-pointer"
+                  className="btn-primary-noora inline-flex min-h-10 items-center gap-2 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] whitespace-nowrap cursor-pointer sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-sm"
                 >
                   <span>آغاز مسیر رشد</span>
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </div>
-            </motion.div>
-          )}
-
-          {activeStage.kind === 'ecosystem' && (
-            <motion.div
-              key="journey-ecosystem"
-              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
-              transition={transition}
-              className="soft-dark-hud max-w-sm rounded-3xl border-[#22D3EE]/38 px-4 py-4 shadow-[0_18px_46px_-18px_rgba(2,6,20,0.88),0_0_26px_-10px_rgba(34,211,238,0.34),inset_0_1px_0_rgba(255,255,255,0.09)]"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/14 text-[#67E8F9]">
-                  <EcosystemIcon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <p className="flex items-center gap-2 text-xs">
-                  <span className="font-mono font-semibold tabular-nums text-[#22D3EE]" dir="ltr">
-                    07 / 07
-                  </span>
-                  <span className="font-semibold text-[#F8FAFC]">اکوسیستم یکپارچه</span>
-                </p>
-              </div>
-              <h2 className="mt-2.5 font-display text-base font-semibold leading-snug text-[#F8FAFC] [text-wrap:balance]">
-                {activeStage.headline}
-              </h2>
-              <p className="mt-1.5 text-xs leading-6 text-[#A8B3C7]">
-                {activeStage.description}
-              </p>
-            </motion.div>
-          )}
-
-          {activeStage.kind === 'destination' && (
-            <motion.div
-              key="journey-destination"
-              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
-              transition={transition}
-              className="soft-dark-hud pointer-events-auto max-w-sm rounded-3xl border-[#22D3EE]/40 px-5 py-4 shadow-[0_20px_48px_-18px_rgba(2,6,20,0.9),0_0_28px_-10px_rgba(34,211,238,0.36),inset_0_1px_0_rgba(255,255,255,0.09)]"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/14 text-[#67E8F9]">
-                  <Flag className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <p className="text-xs font-semibold text-[#22D3EE]">
-                  قلهٔ مسیر · همکاری با نوراتیم
-                </p>
-              </div>
-              <h2 className="mt-2.5 font-display text-base font-semibold leading-snug text-[#F8FAFC] [text-wrap:balance]">
-                {activeStage.headline}
-              </h2>
-              <p className="mt-1.5 text-xs leading-6 text-[#A8B3C7]">
-                {activeStage.description}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                <a
-                  href="#contact"
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#A78BFA]/50 bg-gradient-to-l from-[#7C3AED] to-[#4F46E5] px-4 py-1.5 text-xs font-medium text-[#F8FAFC] shadow-[0_10px_24px_-10px_rgba(124,58,237,0.7)] transition-all hover:brightness-110 whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={onSkipToServices}
+                  className="text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8FAFC] whitespace-nowrap cursor-pointer px-2 py-2"
                 >
-                  <span>شروع گفت‌وگو</span>
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-                <a
-                  href="#services"
-                  className="soft-dark-pill inline-flex min-h-9 items-center px-4 py-1.5 text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] whitespace-nowrap"
-                >
-                  مشاهده خدمات
-                </a>
+                  مشاهده مستقیم خدمات
+                </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Minimal Vertical Side Station Rail (Pinned cleanly on the left edge, zero bottom clutter) */}
-      <aside
-        aria-label="ناوبری عمودی ایستگاه‌های مسیر رشد"
-        className="pointer-events-auto absolute left-3 top-1/2 z-20 flex -translate-y-1/2 items-center gap-1.5 sm:left-5"
+      {/* Single-Layer Unified Minimal Bottom Dock (Integrated collapse control, zero stacked pills) */}
+      <div
+        ref={dockWrapperRef}
+        className="pointer-events-none mx-auto flex w-full max-w-3xl justify-center"
       >
-        {!railCollapsed && (
+        {dockCollapsed ? (
           <div
-            id="noorateam-vertical-rail"
-            className="soft-dark-hud relative flex flex-col rounded-3xl px-2 py-3 sm:px-3 sm:py-3.5"
+            id="noorateam-journey-dock"
+            className="soft-dark-hud pointer-events-auto inline-flex items-center gap-2 rounded-full px-2.5 py-1.5"
           >
-            {/* Slim vertical luminous progress track */}
-            <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-              <span className="hidden text-[10px] font-medium text-[#64748B] md:inline">
-                ایستگاه‌ها
-              </span>
-              <span
-                dir="ltr"
-                className="font-mono text-[10px] tabular-nums text-[#A8B3C7]"
-              >
-                {String(progressPercent).padStart(2, '0')}%
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={onStepPrev}
+              disabled={!canStepPrev}
+              aria-label="ایستگاه قبلی"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
 
-            <div className="relative flex flex-col gap-0.5">
-              {/* Vertical rail spine background + neon fill */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-3 left-[11px] top-3 w-[2px] overflow-hidden rounded-full bg-white/[0.08]"
-              >
-                <div
-                  className="w-full rounded-full bg-gradient-to-b from-[#A78BFA] via-[#3B82F6] to-[#22D3EE] shadow-[0_0_10px_rgba(34,211,238,0.7)] transition-[height] duration-150"
-                  style={{ height: `${progressPercent}%` }}
-                />
+            <span className="px-1.5 text-xs font-medium text-[#F8FAFC] whitespace-nowrap">
+              {compactStageLabel}
+            </span>
+
+            <button
+              type="button"
+              onClick={onStepNext}
+              disabled={!canStepNext}
+              aria-label="ایستگاه بعدی"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <span className="h-4 w-px bg-white/[0.12]" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={() => setDockCollapsed(false)}
+              aria-expanded={false}
+              aria-controls="noorateam-journey-dock"
+              aria-label="نمایش جزئیات ایستگاه"
+              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] whitespace-nowrap cursor-pointer"
+            >
+              <span>جزئیات</span>
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <motion.section
+            id="noorateam-journey-dock"
+            aria-label="پنل کنترل و اطلاعات ایستگاه فعال مسیر رشد"
+            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={transition}
+            className="soft-dark-hud pointer-events-auto w-full rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5"
+          >
+            {/* Stationary Stage Narrative (Pathway, Stages 01–07, Ecosystem, Destination) */}
+            {activeStage.kind !== 'hero' && (
+              <div className="mb-2.5 border-b border-white/[0.08] pb-2.5 sm:mb-3 sm:pb-3">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeStage.id}
+                    initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? undefined : { opacity: 0, y: -3 }}
+                    transition={transition}
+                  >
+                    {/* Unified Top Row: Stage Identity + Subtle Consult Action + Integrated Collapse Button */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {activeNode ? (
+                          <StageVisualIcon nodeId={activeNode.id} size="sm" />
+                        ) : (
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] text-[#CBD5E1]">
+                            {activeStage.kind === 'pathway' ? (
+                              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : activeStage.kind === 'ecosystem' ? (
+                              <EcosystemIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </span>
+                        )}
+
+                        <div className="flex items-center gap-1.5 text-xs min-w-0">
+                          {activeNode ? (
+                            <>
+                              <span
+                                dir="ltr"
+                                className="font-mono font-medium tabular-nums text-[#94A3B8]"
+                              >
+                                {activeNode.stageNumber}/07
+                              </span>
+                              <span className="text-white/25" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="truncate font-semibold text-[#F8FAFC]">
+                                {activeNode.faName}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="truncate font-semibold text-[#F8FAFC]">
+                              {activeStage.title}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {activeNode ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onConsultStage(`${activeNode.stageNumber} / ${activeNode.faName}`)
+                            }
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] whitespace-nowrap cursor-pointer"
+                          >
+                            <span>مشاوره</span>
+                            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        ) : activeStage.kind === 'destination' ||
+                          activeStage.kind === 'ecosystem' ? (
+                          <button
+                            type="button"
+                            onClick={() => onConsultStage('سیستم جامع و یکپارچه رشد')}
+                            className="btn-primary-noora inline-flex min-h-8 items-center gap-1 px-3 py-1 text-xs font-medium whitespace-nowrap cursor-pointer"
+                          >
+                            <span>شروع گفت‌وگو</span>
+                            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() => setDockCollapsed(true)}
+                          aria-expanded={true}
+                          aria-controls="noorateam-journey-dock"
+                          aria-label="جمع کردن پنل مسیر"
+                          title="نمایش کامل صحنه (H)"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] cursor-pointer"
+                        >
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <h2 className="mt-1.5 font-display text-[13px] font-semibold leading-snug text-[#F8FAFC] sm:text-[15px] [text-wrap:balance]">
+                      {activeStage.headline}
+                    </h2>
+                    <p className="mt-0.5 line-clamp-2 max-w-2xl text-[11px] leading-5 text-[#B8C4D8] sm:mt-1 sm:line-clamp-none sm:text-[13px] sm:leading-6">
+                      {activeStage.description}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            )}
+
+            {/* Unified Control Bar: Prev/Next + Calm Single-Tone Scrubber + Skip (+ Collapse on Hero) */}
+            <div className="flex items-center justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={onStepPrev}
+                  disabled={!canStepPrev}
+                  aria-label="ایستگاه قبلی"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.03] text-[#CBD5E1] transition-colors hover:border-white/25 hover:text-[#F8FAFC] disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onStepNext}
+                  disabled={!canStepNext}
+                  aria-label="ایستگاه بعدی"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.03] text-[#CBD5E1] transition-colors hover:border-white/25 hover:text-[#F8FAFC] disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
-              <nav aria-label="ایستگاه‌های مسیر رشد" className="relative flex flex-col gap-0.5">
-                {/* 00: Start */}
+              {/* Calm Monochrome Station Scrubber (Zero rainbow gradient or percentage noise) */}
+              <nav
+                aria-label="ایستگاه‌های مسیر رشد"
+                className="relative flex flex-1 items-center justify-between gap-0.5 px-1 sm:px-3"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 top-1/2 h-px -translate-y-1/2 overflow-hidden bg-white/[0.14] sm:inset-x-5"
+                >
+                  <div
+                    className="h-full bg-[#F8FAFC]/80 transition-[width] duration-150"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+
+                {/* Start Node */}
                 <button
                   type="button"
                   onClick={() => onSelectProgress(0.0)}
@@ -199,29 +372,22 @@ export default function JourneyOverlay({
                       ? 'step'
                       : undefined
                   }
-                  aria-label="حرکت به نقطه آغاز"
-                  className={`group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-right transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer ${
-                    activeStage.kind === 'hero' || activeStage.kind === 'pathway'
-                      ? 'bg-white/[0.06] text-[#F8FAFC]'
-                      : 'text-[#64748B] hover:bg-white/[0.03] hover:text-[#CBD5E1]'
-                  }`}
+                  aria-label="نقطه آغاز"
+                  title="آغاز مسیر"
+                  className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F8FAFC] cursor-pointer sm:h-8 sm:w-8"
                 >
-                  <span className="hidden min-w-[78px] text-[11px] font-medium md:inline">
-                    آغاز مسیر
-                  </span>
                   <span
-                    className={`relative z-10 flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full border transition-all ${
+                    className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
                       activeStage.kind === 'hero' || activeStage.kind === 'pathway'
-                        ? 'scale-125 border-white/80 bg-[#A78BFA] shadow-[0_0_10px_rgba(167,139,250,0.85)]'
-                        : 'border-white/25 bg-[#0C142B] group-hover:border-[#A78BFA]/70'
+                        ? 'scale-125 border-[#F8FAFC] bg-[#F8FAFC]'
+                        : 'border-white/35 bg-[#0A1124] group-hover:border-white/75'
                     }`}
                   />
                 </button>
 
-                {/* 01–07: Growth Stations */}
+                {/* 01–07 Nodes */}
                 {GROWTH_NODES.map((node) => {
                   const lm = JOURNEY_LANDMARK_MAP[node.id];
-                  const accent = ACCENT_STYLES[node.accent];
                   const isSelected = activeStage.nodeId === node.id;
                   const isPassed =
                     activeStage.kind === 'ecosystem' ||
@@ -235,45 +401,24 @@ export default function JourneyOverlay({
                       type="button"
                       onClick={() => onSelectProgress(lm.focusProgress)}
                       aria-current={isSelected ? 'step' : undefined}
-                      aria-label={`حرکت به ایستگاه ${node.stageNumber}: ${node.faName}`}
-                      className={`group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-right transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer ${
-                        isSelected
-                          ? 'bg-white/[0.07] text-[#F8FAFC]'
-                          : isPassed
-                            ? 'text-[#A8B3C7] hover:bg-white/[0.03] hover:text-[#F8FAFC]'
-                            : 'text-[#64748B] hover:bg-white/[0.03] hover:text-[#CBD5E1]'
-                      }`}
+                      aria-label={`ایستگاه ${node.stageNumber}: ${node.faName}`}
+                      title={`${node.stageNumber} · ${node.faName}`}
+                      className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F8FAFC] cursor-pointer sm:h-8 sm:w-8"
                     >
-                      <span className="hidden min-w-[78px] items-center justify-end gap-1.5 text-[11px] font-medium md:flex">
-                        <span className="truncate">{node.faName}</span>
-                        <span
-                          dir="ltr"
-                          className={`font-mono text-[9px] tabular-nums ${
-                            isSelected ? accent.text : 'opacity-65'
-                          }`}
-                        >
-                          {node.stageNumber}
-                        </span>
-                      </span>
                       <span
-                        className={`relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border transition-all ${
+                        className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
                           isSelected
-                            ? `scale-125 border-white/85 ${accent.dotBg}`
+                            ? 'scale-130 border-[#F8FAFC] bg-[#8B5CF6]'
                             : isPassed
-                              ? `border-white/35 ${accent.dotBg} opacity-70`
-                              : 'border-white/25 bg-[#0C142B] group-hover:border-white/60'
+                              ? 'border-white/50 bg-[#CBD5E1]'
+                              : 'border-white/30 bg-[#0A1124] group-hover:border-white/75'
                         }`}
-                        style={
-                          isSelected
-                            ? { boxShadow: `0 0 11px ${accent.hex}` }
-                            : undefined
-                        }
                       />
                     </button>
                   );
                 })}
 
-                {/* Summit: Integrated Ecosystem */}
+                {/* Summit Node */}
                 <button
                   type="button"
                   onClick={() => onSelectProgress(0.865)}
@@ -282,56 +427,48 @@ export default function JourneyOverlay({
                       ? 'step'
                       : undefined
                   }
-                  aria-label="حرکت به اکوسیستم یکپارچه"
-                  className={`group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-right transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer ${
-                    activeStage.kind === 'ecosystem' || activeStage.kind === 'destination'
-                      ? 'bg-white/[0.07] text-[#22D3EE]'
-                      : 'text-[#64748B] hover:bg-white/[0.03] hover:text-[#CBD5E1]'
-                  }`}
+                  aria-label="اکوسیستم یکپارچه"
+                  title="اکوسیستم یکپارچه"
+                  className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F8FAFC] cursor-pointer sm:h-8 sm:w-8"
                 >
-                  <span className="hidden min-w-[78px] items-center justify-end gap-1 text-[11px] font-medium md:flex">
-                    <span>اکوسیستم</span>
-                    <Sparkles className="h-2.5 w-2.5 opacity-75" aria-hidden="true" />
-                  </span>
                   <span
-                    className={`relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border transition-all ${
+                    className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
                       activeStage.kind === 'ecosystem' || activeStage.kind === 'destination'
-                        ? 'scale-125 border-white/85 bg-[#22D3EE] shadow-[0_0_11px_rgba(34,211,238,0.9)]'
-                        : 'border-white/25 bg-[#0C142B] group-hover:border-[#22D3EE]/70'
+                        ? 'scale-130 border-[#F8FAFC] bg-[#8B5CF6]'
+                        : 'border-white/30 bg-[#0A1124] group-hover:border-white/75'
                     }`}
                   />
                 </button>
               </nav>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onSkipToServices}
+                  className="px-1.5 py-1 text-[11px] font-medium text-[#94A3B8] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8FAFC] whitespace-nowrap cursor-pointer sm:text-xs"
+                >
+                  <span className="sm:hidden">خدمات</span>
+                  <span className="hidden sm:inline">پرش به خدمات</span>
+                </button>
+
+                {activeStage.kind === 'hero' && (
+                  <button
+                    type="button"
+                    onClick={() => setDockCollapsed(true)}
+                    aria-expanded={true}
+                    aria-controls="noorateam-journey-dock"
+                    aria-label="جمع کردن پنل مسیر"
+                    title="نمایش کامل صحنه (H)"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-white/[0.06] hover:text-[#F8FAFC] cursor-pointer"
+                  >
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          </motion.section>
         )}
-
-        {/* Quiet Collapse/Expand Pill Toggle */}
-        <button
-          type="button"
-          onClick={() => setRailCollapsed((prev) => !prev)}
-          aria-expanded={!railCollapsed}
-          aria-controls="noorateam-vertical-rail"
-          aria-label={railCollapsed ? 'نمایش منوی ایستگاه‌ها' : 'جمع کردن منوی ایستگاه‌ها'}
-          className="soft-dark-pill flex h-8 w-8 items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer"
-        >
-          {railCollapsed ? (
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </button>
-      </aside>
-
-      {/* Whisper-quiet bottom scroll cue shown ONLY on the clean Hero opening frame */}
-      {activeStage.kind === 'hero' && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
-          <span className="soft-dark-pill inline-flex items-center gap-2 px-3.5 py-1.5 text-[11px] text-[#94A3B8]">
-            <ArrowDown className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
-            <span>برای شروع مسیر اسکرول کنید</span>
-          </span>
-        </div>
-      )}
+      </div>
 
       {/* Complete Semantic HTML Narrative for Screen Readers & SEO */}
       <ol className="sr-only" aria-label="مراحل مسیر رشد سه‌بعدی نوراتیم">

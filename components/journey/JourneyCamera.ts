@@ -17,6 +17,7 @@ export interface JourneyCameraHandle {
     pointerY: number,
     preset: ResponsiveScenePreset,
     reducedMotion: boolean,
+    extraZPullback?: number,
   ): void;
 }
 
@@ -39,6 +40,7 @@ export function createJourneyCamera(camera: THREE.PerspectiveCamera): JourneyCam
     pointerX: number,
     pointerY: number,
     reducedMotion: boolean,
+    extraZPullback = 0,
   ): { fov: number; accentHex: number; fogDensity: number } {
     let k0: JourneyCameraKeyframe = CAMERA_KEYFRAMES[0];
     let k1: JourneyCameraKeyframe = CAMERA_KEYFRAMES[CAMERA_KEYFRAMES.length - 1];
@@ -55,7 +57,8 @@ export function createJourneyCamera(camera: THREE.PerspectiveCamera): JourneyCam
 
     // Responsive framing adaptations: pull slightly back and narrow lateral swing on portrait mobile
     const lateralScale = preset.tier === 'mobile' ? 0.56 : preset.tier === 'tablet' ? 0.8 : 1.0;
-    const zPullback = preset.tier === 'mobile' ? 3.2 : preset.tier === 'tablet' ? 1.5 : 0.0;
+    const zPullback =
+      (preset.tier === 'mobile' ? 3.2 : preset.tier === 'tablet' ? 1.5 : 0.0) + extraZPullback;
     const yLift = preset.tier === 'mobile' ? 0.45 : 0.0;
 
     const px = THREE.MathUtils.lerp(k0.position.x, k1.position.x, t) * lateralScale;
@@ -96,7 +99,7 @@ export function createJourneyCamera(camera: THREE.PerspectiveCamera): JourneyCam
       return currentFogDensity;
     },
     snapToProgress(progress, preset) {
-      const sample = sampleKeyframes(progress, preset, 0, 0, false);
+      const sample = sampleKeyframes(progress, preset, 0, 0, false, 0);
       camera.position.copy(_desiredPos);
       currentLookTarget.copy(_desiredTarget);
       camera.fov = sample.fov;
@@ -105,8 +108,15 @@ export function createJourneyCamera(camera: THREE.PerspectiveCamera): JourneyCam
       currentAccentHex = sample.accentHex;
       currentFogDensity = sample.fogDensity;
     },
-    update(progress, delta, pointerX, pointerY, preset, reducedMotion) {
-      const sample = sampleKeyframes(progress, preset, pointerX, pointerY, reducedMotion);
+    update(progress, delta, pointerX, pointerY, preset, reducedMotion, extraZPullback = 0) {
+      const sample = sampleKeyframes(
+        progress,
+        preset,
+        pointerX,
+        pointerY,
+        reducedMotion,
+        extraZPullback,
+      );
       currentAccentHex = sample.accentHex;
       currentFogDensity = sample.fogDensity;
 

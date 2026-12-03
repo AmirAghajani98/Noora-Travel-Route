@@ -2,9 +2,9 @@ import {
   Compass,
   Cpu,
   Layers,
+  Orbit,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Target,
   TrendingUp,
   type LucideIcon,
@@ -31,7 +31,7 @@ export const STAGE_IMAGE_MAP: Readonly<Record<GrowthNodeId, string>> = {
   intelligence: '/assets/stages/intelligence.png',
 };
 
-export const ECOSYSTEM_ICON: LucideIcon = Sparkles;
+export const ECOSYSTEM_ICON: LucideIcon = Orbit;
 
 export interface AccentStyleTokens {
   readonly text: string;
@@ -45,33 +45,33 @@ export interface AccentStyleTokens {
 
 export const ACCENT_STYLES: Readonly<Record<NodeAccentRole, AccentStyleTokens>> = {
   violet: {
-    text: 'text-[#A78BFA]',
-    border: 'border-[#8B5CF6]/30',
+    text: 'text-[#C4B5FD]',
+    border: 'border-[#8B5CF6]/28',
     activeBorder: 'border-[#A78BFA]/60',
-    iconBg: 'bg-[#8B5CF6]/14 border-[#8B5CF6]/35 text-[#C4B5FD]',
-    dotBg: 'bg-[#8B5CF6]',
+    iconBg: 'bg-[#8B5CF6]/12 border-[#8B5CF6]/30 text-[#C4B5FD]',
+    dotBg: 'bg-[#A78BFA]',
     glowShadow:
-      'shadow-[0_14px_34px_-14px_rgba(139,92,246,0.52),0_0_22px_-8px_rgba(139,92,246,0.42),inset_0_1px_0_rgba(255,255,255,0.1)]',
+      'shadow-[0_12px_28px_-14px_rgba(139,92,246,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]',
     hex: '#8B5CF6',
   },
   blue: {
-    text: 'text-[#60A5FA]',
-    border: 'border-[#3B82F6]/30',
+    text: 'text-[#93C5FD]',
+    border: 'border-[#3B82F6]/28',
     activeBorder: 'border-[#60A5FA]/60',
-    iconBg: 'bg-[#3B82F6]/14 border-[#3B82F6]/35 text-[#93C5FD]',
-    dotBg: 'bg-[#3B82F6]',
+    iconBg: 'bg-[#3B82F6]/12 border-[#3B82F6]/30 text-[#93C5FD]',
+    dotBg: 'bg-[#60A5FA]',
     glowShadow:
-      'shadow-[0_14px_34px_-14px_rgba(59,130,246,0.52),0_0_22px_-8px_rgba(59,130,246,0.42),inset_0_1px_0_rgba(255,255,255,0.1)]',
+      'shadow-[0_12px_28px_-14px_rgba(59,130,246,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]',
     hex: '#3B82F6',
   },
   cyan: {
-    text: 'text-[#22D3EE]',
-    border: 'border-[#22D3EE]/30',
+    text: 'text-[#67E8F9]',
+    border: 'border-[#22D3EE]/28',
     activeBorder: 'border-[#67E8F9]/60',
-    iconBg: 'bg-[#22D3EE]/14 border-[#22D3EE]/35 text-[#67E8F9]',
+    iconBg: 'bg-[#22D3EE]/12 border-[#22D3EE]/30 text-[#67E8F9]',
     dotBg: 'bg-[#22D3EE]',
     glowShadow:
-      'shadow-[0_14px_34px_-14px_rgba(34,211,238,0.48),0_0_22px_-8px_rgba(34,211,238,0.4),inset_0_1px_0_rgba(255,255,255,0.1)]',
+      'shadow-[0_12px_28px_-14px_rgba(34,211,238,0.42),inset_0_1px_0_rgba(255,255,255,0.08)]',
     hex: '#22D3EE',
   },
 };
