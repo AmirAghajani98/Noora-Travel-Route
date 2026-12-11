@@ -1,7 +1,10 @@
-import { ArrowUp } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import JourneySection from '@/components/journey/JourneySection';
 import CapabilitiesOverview from '@/components/site/CapabilitiesOverview';
 import ContactSection from '@/components/site/ContactSection';
+import PortfolioPreviewSection from '@/components/site/PortfolioPreviewSection';
+import SiteFooter from '@/components/site/SiteFooter';
 import SiteHeader from '@/components/site/SiteHeader';
 
 const WHY_NOORATEAM_PILLARS = [
@@ -40,11 +43,14 @@ export default function HomePage() {
         {/* Services: Seven Connected Growth Disciplines (Balanced 6+1 Bento) */}
         <CapabilitiesOverview />
 
+        {/* Featured Portfolio Preview linking to full /portfolio and case studies */}
+        <PortfolioPreviewSection />
+
         {/* Why NOORATEAM: Asymmetric Architectural Split with Hairline Dividers */}
         <section
           id="why-noorateam"
           aria-labelledby="why-noorateam-heading"
-          className="relative overflow-hidden bg-[#0A1022] py-20 sm:py-28"
+          className="relative overflow-hidden bg-[#070B18] py-20 sm:py-28"
         >
           <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
 
@@ -86,6 +92,16 @@ export default function HomePage() {
                     </dd>
                   </div>
                 </dl>
+
+                <div className="mt-7">
+                  <Link
+                    href="/about"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:text-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                  >
+                    <span>آشنایی بیشتر با تیم و رویکرد نوراتیم</span>
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
 
               {/* Left Hairline-Separated Numbered Principles */}
@@ -127,61 +143,8 @@ export default function HomePage() {
         <ContactSection />
       </main>
 
-      {/* Quiet Architectural Footer */}
-      <footer className="relative border-t border-white/[0.08] bg-[#070B18] py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-8 lg:px-12">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
-            <span
-              dir="ltr"
-              className="font-latin font-semibold tracking-[0.18em] text-[#F8FAFC]"
-            >
-              NOORATEAM
-            </span>
-            <span className="text-white/20" aria-hidden="true">
-              ·
-            </span>
-            <span>توسعه کسب‌وکار و معماری رشد دیجیتال</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
-            <nav aria-label="لینک‌های فوتر" className="flex flex-wrap items-center gap-5">
-              <a
-                href="#journey"
-                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
-              >
-                مسیر رشد
-              </a>
-              <a
-                href="#services"
-                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
-              >
-                خدمات
-              </a>
-              <a
-                href="#why-noorateam"
-                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
-              >
-                چرا نوراتیم
-              </a>
-              <a
-                href="#contact"
-                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
-              >
-                تماس
-              </a>
-            </nav>
-
-            <a
-              href="#journey"
-              aria-label="بازگشت به بالای صفحه"
-              className="inline-flex items-center gap-1.5 text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
-            >
-              <span>بالای صفحه</span>
-              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </footer>
+      {/* Shared Quiet Architectural Footer */}
+      <SiteFooter topHref="#journey" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowUpLeft } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   GROWTH_NODE_MAP,
@@ -78,10 +79,19 @@ export default function CapabilitiesOverview() {
               هر تخصص برای اتصال طراحی شده است، نه فعالیت جزیره‌ای.
             </h2>
           </div>
-          <p className="text-sm leading-7 text-[#B8C4D8] sm:text-[15px] lg:col-span-5">
-            هر حوزهٔ خدماتی متناظر با یکی از ایستگاه‌های مسیر رشد سه‌بعدی است. می‌توانید هر
-            ایستگاه را روی صحنه سه‌بعدی بازبینی کنید یا مستقیم برای آن درخواست مشاوره ثبت کنید.
-          </p>
+          <div className="lg:col-span-5">
+            <p className="text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
+              هر حوزهٔ خدماتی متناظر با یکی از ایستگاه‌های مسیر رشد سه‌بعدی است. می‌توانید هر
+              ایستگاه را روی صحنه سه‌بعدی بازبینی کنید یا جزئیات کامل هر خدمت را ببینید.
+            </p>
+            <Link
+              href="/services"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:text-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            >
+              <span>مشاهدهٔ صفحهٔ کامل خدمات و فرآیند همکاری</span>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         {/* Stages 01–06: Calm Unified 3-Column Grid */}

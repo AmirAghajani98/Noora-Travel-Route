@@ -42,11 +42,32 @@ function validateField(field: FieldKey, rawValue: string): string | undefined {
   return undefined;
 }
 
-export default function ContactSection() {
-  const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
+const VALID_PILLARS: ReadonlySet<string> = new Set([
+  'سیستم جامع و یکپارچه رشد',
+  ...GROWTH_NODES.map((node) => `${node.stageNumber} / ${node.faName}`),
+]);
+
+interface ContactSectionProps {
+  initialTopic?: string;
+  embedded?: boolean;
+}
+
+export default function ContactSection({
+  initialTopic,
+  embedded = true,
+}: ContactSectionProps = {}) {
+  const validInitialTopic =
+    initialTopic && VALID_PILLARS.has(initialTopic) ? initialTopic : undefined;
+
+  const [values, setValues] = useState<FormValues>(() => ({
+    ...INITIAL_VALUES,
+    focusPillar: validInitialTopic ?? INITIAL_VALUES.focusPillar,
+  }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
-  const [preselectedNotice, setPreselectedNotice] = useState<string | null>(null);
+  const [preselectedNotice, setPreselectedNotice] = useState<string | null>(
+    validInitialTopic ?? null,
+  );
   const [submitted, setSubmitted] = useState(false);
 
   // Listen for stage consultation events dispatched by the 3D Journey or Services cards
@@ -111,36 +132,64 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      aria-labelledby="contact-heading"
-      className="relative overflow-hidden bg-[#070B18] py-20 sm:py-28"
+      aria-labelledby={embedded ? 'contact-heading' : undefined}
+      aria-label={!embedded ? 'فرم درخواست جلسه مشاوره' : undefined}
+      className={`relative overflow-hidden bg-[#070B18] ${
+        embedded ? 'py-20 sm:py-28' : 'py-14 sm:py-20'
+      }`}
     >
-      <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
+      {embedded && (
+        <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
+      )}
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
           {/* Right Context Column (Hairline-separated, no nested boxed subcards) */}
           <div className="lg:col-span-5">
-            <p className="flex items-center gap-2 text-xs font-medium text-[#CBD5E1]">
-              <span>همکاری با نوراتیم</span>
-              <span className="text-white/25" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[#94A3B8]">جلسه ارزیابی استراتژیک</span>
-            </p>
+            {embedded ? (
+              <>
+                <p className="flex items-center gap-2 text-xs font-medium text-[#CBD5E1]">
+                  <span>همکاری با نوراتیم</span>
+                  <span className="text-white/25" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-[#94A3B8]">جلسه ارزیابی استراتژیک</span>
+                </p>
 
-            <h2
-              id="contact-heading"
-              className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
-            >
-              مرحلهٔ بعدی مسیر رشد خود را مهندسی کنید.
-            </h2>
+                <h2
+                  id="contact-heading"
+                  className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
+                >
+                  مرحلهٔ بعدی مسیر رشد خود را مهندسی کنید.
+                </h2>
 
-            <p className="mt-4 text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
-              نقطهٔ فعلی سازمان خود را با ما در میان بگذارید؛ چه در مرحلهٔ پایه‌گذاری ساختار باشید،
-              چه به دنبال افزایش نرخ تبدیل یا یکپارچه‌سازی داده‌ها و مقیاس‌پذیری.
-            </p>
+                <p className="mt-4 text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
+                  نقطهٔ فعلی سازمان خود را با ما در میان بگذارید؛ چه در مرحلهٔ پایه‌گذاری ساختار
+                  باشید، چه به دنبال افزایش نرخ تبدیل یا یکپارچه‌سازی داده‌ها و مقیاس‌پذیری.
+                </p>
+              </>
+            ) : (
+              <div>
+                <h2 className="font-display text-xl font-semibold text-[#F8FAFC]">
+                  راه‌های ارتباطی و اطلاعات جلسه
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-[#B8C4D8]">
+                  تمامی درخواست‌ها مستقیماً توسط تیم استراتژی مطالعه می‌شود و پاسخ اولیه همراه با
+                  پیشنهاد زمان جلسه ظرف یک روز کاری ارسال می‌گردد.
+                </p>
+              </div>
+            )}
 
             <dl className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
+              {!embedded && (
+                <div className="py-4">
+                  <dt className="text-xs font-semibold text-[#F8FAFC]">نشانی ایمیل مستقیم</dt>
+                  <dd className="mt-1 font-mono text-xs leading-6 text-[#CBD5E1]" dir="ltr">
+                    hello@noorateam.ir
+                  </dd>
+                </div>
+              )}
+
               <div className="py-4">
                 <dt className="text-xs font-semibold text-[#F8FAFC]">حوزه‌های تخصصی</dt>
                 <dd className="mt-1 text-xs leading-6 text-[#B8C4D8]">
