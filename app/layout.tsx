@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans, Vazirmatn } from 'next/font/google';
+import MotionProvider from '@/components/site/MotionProvider';
+import { SitePreferencesProvider } from '@/components/site/SitePreferencesProvider';
 import './globals.css';
 
 const vazirmatn = Vazirmatn({
@@ -42,7 +44,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#070B18',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#070B18' },
+    { media: '(prefers-color-scheme: light)', color: '#F8FAFC' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -50,13 +55,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      suppressHydrationWarning
+      className={`dark ${vazirmatn.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
     >
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#070B18] font-sans text-[#F8FAFC] antialiased selection:bg-[#8B5CF6]/30 selection:text-[#F8FAFC] overflow-x-hidden"
+        className="min-h-screen bg-canvas font-sans text-ink antialiased transition-colors duration-200 selection:bg-[#7C3AED]/25 selection:text-ink overflow-x-hidden"
       >
-        {children}
+        <SitePreferencesProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </SitePreferencesProvider>
       </body>
     </html>
   );

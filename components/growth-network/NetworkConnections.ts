@@ -25,6 +25,13 @@ const _pulseMatrix = new THREE.Matrix4();
 const _pulseScale = new THREE.Vector3();
 const _pulseQuat = new THREE.Quaternion();
 
+const _darkLineColor = new THREE.Color(0xe2e8f0);
+const _lightLineColor = new THREE.Color(0x475569);
+const _darkPulseColor = new THREE.Color(GROWTH_COLORS.cyanHex);
+const _lightPulseColor = new THREE.Color(0x6d28d9);
+const _targetCyanColor = new THREE.Color(GROWTH_COLORS.cyanHex);
+const _lightCyanColor = new THREE.Color(0x0284c7);
+
 interface EdgeRuntime {
   readonly config: NetworkEdgeConfig;
   readonly tubeGeo: THREE.BufferGeometry;
@@ -35,6 +42,7 @@ interface EdgeRuntime {
   readonly line: THREE.Line;
   readonly radius: number;
   readonly baseColorHex: number;
+  readonly lightColorHex: number;
   readonly totalTubeIndices: number;
 }
 
@@ -49,6 +57,7 @@ export interface NetworkConnectionsHandle {
     spreadScaleX: number,
     spreadScaleY: number,
     spreadScaleZ: number,
+    lightBlend?: number,
   ): void;
   dispose(): void;
 }
@@ -61,6 +70,17 @@ function accentToHex(accent: NetworkEdgeConfig['accent']): number {
       return GROWTH_COLORS.blueHex;
     default:
       return GROWTH_COLORS.violetHex;
+  }
+}
+
+function accentToLightHex(accent: NetworkEdgeConfig['accent']): number {
+  switch (accent) {
+    case 'cyan':
+      return 0x0284c7;
+    case 'blue':
+      return 0x2563eb;
+    default:
+      return 0x6d28d9;
   }
 }
 
@@ -116,20 +136,20 @@ function evalQuadraticBezier(
   );
 }
 
-/**
- * Manages persistent curved 3D network edges between the seven growth nodes.
- * Uses pre-allocated BufferGeometries updated in-place with zero per-frame allocations,
- * plus an InstancedMesh for subtle traveling light pulses on established links.
- */
+const _edgeScratch = new THREE.Color();
+const _edgeLightScratch = new THREE.Color();
+
 export function createNetworkConnections(): NetworkConnectionsHandle {
   const group = new THREE.Group();
   group.name = 'network-connections';
 
   const edges: EdgeRuntime[] = [];
+  let isLightBlendingActive = false;
 
   for (let i = 0; i < NETWORK_EDGES.length; i++) {
     const config = NETWORK_EDGES[i];
     const baseColorHex = accentToHex(config.accent);
+    const lightColorHex = accentToLightHex(config.accent);
 
     const radius =
       config.tier === 'primary'
@@ -161,7 +181,7 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
     lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
 
     const lineMat = new THREE.LineBasicMaterial({
-      color: 0xe2e8f0,
+      color: _darkLineColor.clone(),
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -182,11 +202,11 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
       line,
       radius,
       baseColorHex,
+      lightColorHex,
       totalTubeIndices: indexCount,
     });
   }
 
-  // Subtle traveling signal beads along established edges using a single InstancedMesh
   const pulseGeo = new THREE.SphereGeometry(0.032, 10, 10);
   const pulseMat = new THREE.MeshBasicMaterial({
     color: GROWTH_COLORS.cyanHex,
@@ -219,8 +239,23 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
       spreadScaleX,
       spreadScaleY,
       spreadScaleZ,
+      lightBlend = 0,
     ) {
       const ecosystemBlend = smoothstep(0.9, 1.0, progress);
+
+      const wantLightBlending = lightBlend > 0.5;
+      if (wantLightBlending !== isLightBlendingActive) {
+        isLightBlendingActive = wantLightBlending;
+        const nextBlending = wantLightBlending ? THREE.NormalBlending : THREE.AdditiveBlending;
+        for (let i = 0; i < edges.length; i++) {
+          edges[i].tubeMat.blending = nextBlending;
+          edges[i].tubeMat.needsUpdate = true;
+        }
+        pulseMat.blending = nextBlending;
+        pulseMat.needsUpdate = true;
+      }
+
+      pulseMat.color.copy(_darkPulseColor).lerp(_lightPulseColor, lightBlend);
 
       for (let i = 0; i < edges.length; i++) {
         const runtime = edges[i];
@@ -256,7 +291,6 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
         _start.copy(fromPos);
         _end.copy(toPos);
 
-        // Trim endpoints slightly so lines enter cleanly at node boundaries instead of piercing cores
         _tangent.subVectors(_end, _start);
         const dist = _tangent.length();
         if (dist > 0.9) {
@@ -304,7 +338,6 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
           }
           _binormal.crossVectors(_tangent, _normal).normalize();
 
-          // Subtle taper near endpoints for precision sculptural look
           const taper = 0.65 + Math.sin(t * Math.PI) * 0.35;
           const r = tierRadius * taper;
 
@@ -321,12 +354,10 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
         tubePosAttr.needsUpdate = true;
         linePosAttr.needsUpdate = true;
 
-        // Progressive draw range along the curve
         const visibleSegments = Math.max(1, Math.round(CURVE_SEGMENTS * reveal));
         runtime.tubeGeo.setDrawRange(0, visibleSegments * RADIAL_SIDES * 6);
         runtime.lineGeo.setDrawRange(0, visibleSegments + 1);
 
-        // Restrained visual hierarchy across tiers and states
         const tierMult =
           cfg.tier === 'primary' ? 1.0 : cfg.tier === 'secondary' ? 0.72 : 0.52;
 
@@ -344,19 +375,18 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
           targetLineOpacity = 0.32 * tierMult;
         }
 
-        runtime.tubeMat.opacity = targetTubeOpacity;
-        runtime.lineMat.opacity = targetLineOpacity;
+        runtime.tubeMat.opacity = targetTubeOpacity * THREE.MathUtils.lerp(1.0, 1.15, lightBlend);
+        runtime.lineMat.opacity = targetLineOpacity * THREE.MathUtils.lerp(1.0, 0.72, lightBlend);
+        runtime.lineMat.color.copy(_darkLineColor).lerp(_lightLineColor, lightBlend);
 
-        // Shift established links subtly toward luminous cyan only in the final integrated ecosystem
+        _edgeScratch.setHex(runtime.baseColorHex);
+        _edgeLightScratch.setHex(runtime.lightColorHex);
         if (ecosystemBlend > 0.05 && cfg.tier === 'primary') {
-          runtime.tubeMat.color
-            .setHex(runtime.baseColorHex)
-            .lerp(_targetCyanColor, ecosystemBlend * 0.42);
-        } else {
-          runtime.tubeMat.color.setHex(runtime.baseColorHex);
+          _edgeScratch.lerp(_targetCyanColor, ecosystemBlend * 0.42);
+          _edgeLightScratch.lerp(_lightCyanColor, ecosystemBlend * 0.42);
         }
+        runtime.tubeMat.color.copy(_edgeScratch).lerp(_edgeLightScratch, lightBlend);
 
-        // Subtle traveling bead on established/emphasized edges (paused in reduced motion)
         if (!reducedMotion && reveal > 0.92 && (visualState === 'EMPHASIZED' || ecosystemBlend > 0.2)) {
           const speed = cfg.tier === 'primary' ? 0.24 : 0.17;
           const tPulse = (elapsed * speed + i * 0.19) % 1;
@@ -387,5 +417,3 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
     },
   };
 }
-
-const _targetCyanColor = new THREE.Color(GROWTH_COLORS.cyanHex);

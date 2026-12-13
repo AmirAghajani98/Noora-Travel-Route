@@ -5,6 +5,8 @@ import {
   GROWTH_NODES,
   type GrowthNodeId,
 } from '@/components/growth-network/config/growth-nodes';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { getGrowthNodeCopy, UI_COPY } from '@/lib/i18n';
 import type { ProjectedStageMarker } from './JourneyController';
 
 export interface JourneyStageMarkersHandle {
@@ -21,7 +23,7 @@ interface JourneyStageMarkersProps {
 
 /**
  * Quiet, minimal 3D-to-2D spatial waypoint pins.
- * Displays only a subtle hairline number + Persian title above each 3D sculpture
+ * Displays only a subtle hairline number + localized title above each 3D sculpture
  * so the 3D landmark remains the sole visual anchor without duplicating bottom-dock chrome.
  */
 export default function JourneyStageMarkers({
@@ -32,6 +34,8 @@ export default function JourneyStageMarkers({
   onHoverNode,
 }: JourneyStageMarkersProps) {
   const itemRefs = useRef<Partial<Record<GrowthNodeId, HTMLButtonElement | null>>>({});
+  const { lang } = useSitePreferences();
+  const journeyCopy = UI_COPY[lang].journey;
 
   useImperativeHandle(
     markersRef,
@@ -77,12 +81,13 @@ export default function JourneyStageMarkers({
   return (
     <div
       className="pointer-events-none absolute inset-0 z-[8] overflow-hidden"
-      aria-label="نشانگرهای ایستگاه‌های مسیر رشد"
+      aria-label={journeyCopy.markersAria}
     >
       {GROWTH_NODES.map((node) => {
         const isActive = activeNodeId === node.id;
         const isHovered = hoveredNodeId === node.id;
         const isHighlighted = isActive || isHovered;
+        const nodeCopy = getGrowthNodeCopy(node.id, lang);
 
         return (
           <button
@@ -96,7 +101,7 @@ export default function JourneyStageMarkers({
             onMouseLeave={() => onHoverNode(null)}
             onFocus={() => onHoverNode(node.id)}
             onBlur={() => onHoverNode(null)}
-            aria-label={`حرکت به ایستگاه ${node.stageNumber}: ${node.faName}`}
+            aria-label={`${journeyCopy.moveToStage} ${node.stageNumber}: ${nodeCopy.label}`}
             aria-current={isActive ? 'step' : undefined}
             style={{
               opacity: 0,
@@ -109,32 +114,34 @@ export default function JourneyStageMarkers({
             <div
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-150 ${
                 isHighlighted
-                  ? 'border-white/30 bg-[#0B1226]/92 text-[#F8FAFC]'
-                  : 'border-white/[0.12] bg-[#080E20]/82 text-[#CBD5E1] hover:border-white/25 hover:text-[#F8FAFC]'
+                  ? 'border-slate-900/25 bg-white/95 text-slate-950 shadow-sm dark:border-white/30 dark:bg-[#0B1226]/92 dark:text-[#F8FAFC]'
+                  : 'border-slate-900/12 bg-white/88 text-slate-700 hover:border-slate-900/25 hover:text-slate-950 dark:border-white/[0.12] dark:bg-[#080E20]/82 dark:text-[#CBD5E1] dark:hover:border-white/25 dark:hover:text-[#F8FAFC]'
               }`}
             >
               <span
                 dir="ltr"
-                className="font-mono text-[10px] font-medium tabular-nums text-[#94A3B8]"
+                className="font-mono text-[10px] font-medium tabular-nums text-slate-500 dark:text-[#94A3B8]"
               >
                 {node.stageNumber}
               </span>
               <span className="whitespace-nowrap text-[11px] font-medium">
-                {node.faName}
+                {nodeCopy.label}
               </span>
             </div>
 
             {/* Subtle Neutral Stem + Pinpoint */}
             <span
               aria-hidden="true"
-              className={`w-px bg-gradient-to-b from-white/35 to-white/5 transition-all duration-150 ${
+              className={`w-px bg-gradient-to-b from-slate-500/45 to-slate-500/5 transition-all duration-150 dark:from-white/35 dark:to-white/5 ${
                 isActive ? 'h-4 opacity-90' : isHighlighted ? 'h-3.5 opacity-70' : 'h-2.5 opacity-40'
               }`}
             />
             <span
               aria-hidden="true"
               className={`h-1.5 w-1.5 rounded-full transition-transform duration-150 ${
-                isHighlighted ? 'scale-125 bg-[#F8FAFC]' : 'bg-white/55'
+                isHighlighted
+                  ? 'scale-125 bg-slate-900 dark:bg-[#F8FAFC]'
+                  : 'bg-slate-500/65 dark:bg-white/55'
               }`}
             />
           </button>

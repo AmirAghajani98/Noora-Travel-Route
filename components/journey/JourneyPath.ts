@@ -6,7 +6,7 @@ import { ECOSYSTEM_CENTER, JOURNEY_PATH_POINTS } from './config/journey-stages';
 export interface JourneyPathHandle {
   readonly group: THREE.Group;
   readonly curve: THREE.CatmullRomCurve3;
-  update(progress: number, elapsed: number, reducedMotion: boolean): void;
+  update(progress: number, elapsed: number, reducedMotion: boolean, lightBlend: number): void;
   dispose(): void;
 }
 
@@ -20,7 +20,7 @@ const _lookMat = new THREE.Matrix4();
 const _scale = new THREE.Vector3();
 const _matrix = new THREE.Matrix4();
 
-// Cinematic dual-tone circular tunnel palette (Cool Ice-Cyan + Warm Amber -> Summit Cyan/Violet)
+// Dark-mode cinematic dual-tone circular tunnel palette (Cool Ice-Cyan + Warm Amber -> Summit Cyan/Violet)
 const _coolCyanNeon = new THREE.Color(0x38bdf8);
 const _coolCyanCore = new THREE.Color(0xe0f2fe);
 const _warmAmberNeon = new THREE.Color(0xf59e0b);
@@ -30,10 +30,27 @@ const _summitVioletCore = new THREE.Color(0xe9d5ff);
 const _summitCyanNeon = new THREE.Color(GROWTH_COLORS.cyanHex);
 const _summitCyanCore = new THREE.Color(0xcffafe);
 
+// Light-mode high-contrast architectural gallery palette (Rich Sapphire-Cyan + Molten Amber -> Royal Violet/Teal)
+const _lightCyanNeon = new THREE.Color(0x0284c7);
+const _lightCyanCore = new THREE.Color(0x0ea5e9);
+const _lightAmberNeon = new THREE.Color(0xd97706);
+const _lightAmberCore = new THREE.Color(0xf59e0b);
+const _lightSummitVioletNeon = new THREE.Color(0x6d28d9);
+const _lightSummitVioletCore = new THREE.Color(0x7c3aed);
+const _lightSummitCyanNeon = new THREE.Color(0x0891b2);
+const _lightSummitCyanCore = new THREE.Color(0x06b6d4);
+
+const _darkShellTint = new THREE.Color(0x16223c);
+const _lightShellTint = new THREE.Color(0xe6edf6);
+
 const _leftGlowScratch = new THREE.Color();
 const _leftCoreScratch = new THREE.Color();
 const _rightGlowScratch = new THREE.Color();
 const _rightCoreScratch = new THREE.Color();
+const _leftGlowLightScratch = new THREE.Color();
+const _leftCoreLightScratch = new THREE.Color();
+const _rightGlowLightScratch = new THREE.Color();
+const _rightCoreLightScratch = new THREE.Color();
 
 const PULSE_GLSL_HELPER = /* glsl */ `
 float pulseWave(float u, float t, float freq, float speed, float phase) {
@@ -53,20 +70,24 @@ float pulseWave(float u, float t, float freq, float speed, float phase) {
 
 /**
  * Procedural GLSL volumetric-feel cloud/mist floor shader with drifting domain-warped fBM,
- * soft wispy edges (zero hard slab borders), and subtle light spill from the flanking neon pulses.
+ * soft wispy edges (zero hard slab borders), dual-theme palette blending (dark obsidian mist
+ * vs. luminous pearl-slate daylight clouds), and subtle light spill from flanking neon pulses.
  */
 function createCloudFloorShaderMaterial(options: {
   opacity: number;
+  lightOpacity: number;
   scale: number;
   driftSpeed: number;
   railUvLeft: number;
   railUvRight: number;
-  additive: boolean;
+  additiveInDark: boolean;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uLightMode: { value: 0 },
       uOpacity: { value: options.opacity },
+      uLightOpacity: { value: options.lightOpacity },
       uScale: { value: options.scale },
       uDriftSpeed: { value: options.driftSpeed },
       uRailUvLeft: { value: options.railUvLeft },
@@ -77,6 +98,10 @@ function createCloudFloorShaderMaterial(options: {
       uRightColor: { value: _warmAmberNeon.clone() },
       uSummitCyan: { value: _summitCyanNeon.clone() },
       uSummitViolet: { value: _summitVioletNeon.clone() },
+      uLightLeftColor: { value: _lightCyanNeon.clone() },
+      uLightRightColor: { value: _lightAmberNeon.clone() },
+      uLightSummitCyan: { value: _lightSummitCyanNeon.clone() },
+      uLightSummitViolet: { value: _lightSummitVioletNeon.clone() },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -91,7 +116,9 @@ function createCloudFloorShaderMaterial(options: {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uLightMode;
       uniform float uOpacity;
+      uniform float uLightOpacity;
       uniform float uScale;
       uniform float uDriftSpeed;
       uniform float uRailUvLeft;
@@ -102,6 +129,10 @@ function createCloudFloorShaderMaterial(options: {
       uniform vec3 uRightColor;
       uniform vec3 uSummitCyan;
       uniform vec3 uSummitViolet;
+      uniform vec3 uLightLeftColor;
+      uniform vec3 uLightRightColor;
+      uniform vec3 uLightSummitCyan;
+      uniform vec3 uLightSummitViolet;
 
       varying vec2 vUv;
       varying float vViewDist;
@@ -153,12 +184,24 @@ function createCloudFloorShaderMaterial(options: {
 
         // Dual-tone tunnel ambience softly tinting the left/right mist flanks
         float summitMix = smoothstep(0.66, 0.90, vUv.y);
-        vec3 leftTint = mix(uLeftColor, uSummitCyan, summitMix);
-        vec3 rightTint = mix(uRightColor, uSummitViolet, summitMix);
+        vec3 darkLeftTint = mix(uLeftColor, uSummitCyan, summitMix);
+        vec3 darkRightTint = mix(uRightColor, uSummitViolet, summitMix);
+        vec3 lightLeftTint = mix(uLightLeftColor, uLightSummitCyan, summitMix);
+        vec3 lightRightTint = mix(uLightRightColor, uLightSummitViolet, summitMix);
 
-        vec3 deepMist = vec3(0.11, 0.16, 0.28);
-        vec3 softHalo = vec3(0.56, 0.67, 0.84);
-        vec3 baseColor = mix(deepMist, softHalo, smoothstep(0.32, 0.86, cloud));
+        vec3 leftTint = mix(darkLeftTint, lightLeftTint, uLightMode);
+        vec3 rightTint = mix(darkRightTint, lightRightTint, uLightMode);
+
+        vec3 darkDeepMist = vec3(0.11, 0.16, 0.28);
+        vec3 darkSoftHalo = vec3(0.56, 0.67, 0.84);
+        vec3 darkBase = mix(darkDeepMist, darkSoftHalo, smoothstep(0.32, 0.86, cloud));
+
+        // Daylight soft architectural mist: sculpted cool slate-pearl cloud shadow -> luminous white crest
+        vec3 lightDeepMist = vec3(0.70, 0.77, 0.88);
+        vec3 lightSoftHalo = vec3(0.98, 0.99, 1.00);
+        vec3 lightBase = mix(lightDeepMist, lightSoftHalo, smoothstep(0.30, 0.84, cloud));
+
+        vec3 baseColor = mix(darkBase, lightBase, uLightMode);
 
         // Synchronized light spill on the clouds as pulses streak through the twin neon side lines
         float leftRailNear = exp(-pow((vUv.x - uRailUvLeft) * 6.5, 2.0));
@@ -166,13 +209,20 @@ function createCloudFloorShaderMaterial(options: {
         float leftPulse = pulseWave(vUv.y, uTime, uPulseFreq, uPulseSpeed, 0.0);
         float rightPulse = pulseWave(vUv.y, uTime, uPulseFreq, uPulseSpeed, 0.26);
 
-        vec3 railSpill =
-          leftTint * leftRailNear * (0.22 + leftPulse * 0.72) +
-          rightTint * rightRailNear * (0.22 + rightPulse * 0.72);
+        float leftSpillW = leftRailNear * (0.22 + leftPulse * 0.72);
+        float rightSpillW = rightRailNear * (0.22 + rightPulse * 0.72);
 
-        vec3 color = baseColor + railSpill * (0.45 + 0.55 * cloud);
+        // Dark mode adds glowing tint; light mode blends crisp chromatic mist spill without washing out
+        vec3 darkLit = baseColor + (leftTint * leftSpillW + rightTint * rightSpillW) * (0.45 + 0.55 * cloud);
+        vec3 lightTintTarget = mix(lightBase, leftTint, clamp(leftSpillW * 0.52, 0.0, 0.65));
+        lightTintTarget = mix(lightTintTarget, rightTint, clamp(rightSpillW * 0.52, 0.0, 0.65));
+
+        vec3 color = mix(darkLit, lightTintTarget, uLightMode);
+
+        float effectiveOpacity = mix(uOpacity, uLightOpacity, uLightMode);
         float fogFade = exp(-vViewDist * vViewDist * 0.00024);
-        float alpha = clamp((density + (leftRailNear * leftPulse + rightRailNear * rightPulse) * 0.22 * endFade) * uOpacity, 0.0, 0.85) * fogFade;
+        float pulseAlphaBoost = (leftRailNear * leftPulse + rightRailNear * rightPulse) * mix(0.22, 0.32, uLightMode) * endFade;
+        float alpha = clamp((density + pulseAlphaBoost) * effectiveOpacity, 0.0, 0.88) * fogFade;
 
         if (alpha < 0.004) discard;
         gl_FragColor = vec4(color, alpha);
@@ -181,7 +231,7 @@ function createCloudFloorShaderMaterial(options: {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: options.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    blending: options.additiveInDark ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
 }
 
@@ -194,14 +244,21 @@ function createNeonPulseShaderMaterial(options: {
   coreColor: THREE.Color;
   summitColor: THREE.Color;
   summitCore: THREE.Color;
+  lightBaseColor: THREE.Color;
+  lightCoreColor: THREE.Color;
+  lightSummitColor: THREE.Color;
+  lightSummitCore: THREE.Color;
   phase: number;
   baseOpacity: number;
   pulseOpacity: number;
+  lightBaseOpacity: number;
+  lightPulseOpacity: number;
   isHalo: boolean;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uLightMode: { value: 0 },
       uPulseFreq: { value: 5.0 },
       uPulseSpeed: { value: 0.62 },
       uPhase: { value: options.phase },
@@ -209,8 +266,14 @@ function createNeonPulseShaderMaterial(options: {
       uCoreColor: { value: options.coreColor.clone() },
       uSummitColor: { value: options.summitColor.clone() },
       uSummitCore: { value: options.summitCore.clone() },
+      uLightBaseColor: { value: options.lightBaseColor.clone() },
+      uLightCoreColor: { value: options.lightCoreColor.clone() },
+      uLightSummitColor: { value: options.lightSummitColor.clone() },
+      uLightSummitCore: { value: options.lightSummitCore.clone() },
       uBaseOpacity: { value: options.baseOpacity },
       uPulseOpacity: { value: options.pulseOpacity },
+      uLightBaseOpacity: { value: options.lightBaseOpacity },
+      uLightPulseOpacity: { value: options.lightPulseOpacity },
       uIsHalo: { value: options.isHalo ? 1.0 : 0.0 },
     },
     vertexShader: /* glsl */ `
@@ -226,6 +289,7 @@ function createNeonPulseShaderMaterial(options: {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uLightMode;
       uniform float uPulseFreq;
       uniform float uPulseSpeed;
       uniform float uPhase;
@@ -233,8 +297,14 @@ function createNeonPulseShaderMaterial(options: {
       uniform vec3 uCoreColor;
       uniform vec3 uSummitColor;
       uniform vec3 uSummitCore;
+      uniform vec3 uLightBaseColor;
+      uniform vec3 uLightCoreColor;
+      uniform vec3 uLightSummitColor;
+      uniform vec3 uLightSummitCore;
       uniform float uBaseOpacity;
       uniform float uPulseOpacity;
+      uniform float uLightBaseOpacity;
+      uniform float uLightPulseOpacity;
       uniform float uIsHalo;
 
       varying vec2 vUv;
@@ -247,13 +317,20 @@ function createNeonPulseShaderMaterial(options: {
         float endFade = smoothstep(0.0, 0.03, u) * smoothstep(1.0, 0.88, u);
         float summitMix = smoothstep(0.66, 0.90, u);
 
-        vec3 neonHue = mix(uBaseColor, uSummitColor, summitMix);
-        vec3 hotCore = mix(uCoreColor, uSummitCore, summitMix);
+        vec3 darkHue = mix(uBaseColor, uSummitColor, summitMix);
+        vec3 darkCore = mix(uCoreColor, uSummitCore, summitMix);
+        vec3 lightHue = mix(uLightBaseColor, uLightSummitColor, summitMix);
+        vec3 lightCore = mix(uLightCoreColor, uLightSummitCore, summitMix);
+
+        vec3 neonHue = mix(darkHue, lightHue, uLightMode);
+        vec3 hotCore = mix(darkCore, lightCore, uLightMode);
 
         float pulse = pulseWave(u, uTime, uPulseFreq, uPulseSpeed, uPhase);
-        float energy = uBaseOpacity + pulse * uPulseOpacity;
+        float baseOp = mix(uBaseOpacity, uLightBaseOpacity, uLightMode);
+        float pulseOp = mix(uPulseOpacity, uLightPulseOpacity, uLightMode);
+        float energy = baseOp + pulse * pulseOp;
 
-        // Core tube turns hot luminous white-tinted at the pulse crest; halo stays rich neon
+        // Core tube brightens smoothly at the pulse crest; halo stays rich colored glow
         vec3 color = mix(neonHue, hotCore, clamp(pulse * (1.0 - uIsHalo * 0.58), 0.0, 1.0));
         float fogFade = exp(-vViewDist * vViewDist * 0.00019);
         float alpha = clamp(energy * endFade * fogFade, 0.0, 1.0);
@@ -269,8 +346,9 @@ function createNeonPulseShaderMaterial(options: {
 }
 
 /**
- * Smooth, quiet circular brushed-casing texture for the cylindrical outer tunnel shell
- * (zero square/diagonal facets — pure smooth cylindrical paneling).
+ * Neutral high-value grayscale brushed-casing texture for the cylindrical outer tunnel shell.
+ * Multiplied by tunnelShellMat.color so it smoothly transforms from deep obsidian casing
+ * in Dark Mode to luminous brushed pearl-silver casing in Light Mode with zero texture swap.
  */
 function createCircularShellTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const size = 512;
@@ -280,21 +358,23 @@ function createCircularShellTexture(maxAnisotropy: number): THREE.CanvasTexture 
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    ctx.fillStyle = '#080e1d';
+    ctx.fillStyle = '#dde3ee';
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle smooth circumferential ring bands matching cylindrical ribs
+    // Subtle smooth circumferential ring grooves matching cylindrical structural ribs
     for (let y = 0; y < size; y += 64) {
-      ctx.fillStyle = 'rgba(4, 7, 15, 0.72)';
+      ctx.fillStyle = 'rgba(42, 54, 78, 0.22)';
       ctx.fillRect(0, y, size, 4);
-      ctx.fillStyle = 'rgba(148, 178, 218, 0.06)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
       ctx.fillRect(0, y + 4, size, 2);
     }
 
     // Soft longitudinal brushed grain along tunnel depth
     for (let x = 0; x < size; x += 32) {
-      ctx.fillStyle = 'rgba(148, 178, 218, 0.035)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
       ctx.fillRect(x, 0, 1, size);
+      ctx.fillStyle = 'rgba(42, 54, 78, 0.05)';
+      ctx.fillRect(x + 16, 0, 1, size);
     }
   }
 
@@ -447,16 +527,6 @@ interface DualToneTunnelBayRuntime {
   readonly t: number;
 }
 
-/**
- * Constructs the Pure Circular Architectural Tunnel & Ethereal Cloud-Mist Floor
- * flanked by Twin Pulsing Neon Energy Lines:
- * - Smooth cylindrical outer tunnel shell (zero square/diamond/angular frames)
- * - 18 circular metallic structural ribs with proximity-attenuated dual-tone split
- *   luminous arcs (cool ice-cyan left arc + warm amber-gold right arc)
- * - Two-layer volumetric cloud/mist halo floor softly drifting along the ascending curve
- * - Twin curving neon side lines with continuous comet-like pulses streaming forward
- *   and gently illuminating the adjacent cloud mist
- */
 export function createJourneyPath(
   materials: GrowthMaterialLibrary,
   maxAnisotropy = 4,
@@ -467,11 +537,12 @@ export function createJourneyPath(
   const geometries: THREE.BufferGeometry[] = [];
   const ownMaterials: THREE.Material[] = [];
   const ownTextures: THREE.Texture[] = [];
+  let isLightBlendingActive = false;
 
   const pathVectors = JOURNEY_PATH_POINTS.map((p) => new THREE.Vector3(p.x, p.y, p.z));
   const curve = new THREE.CatmullRomCurve3(pathVectors, false, 'catmullrom', 0.5);
 
-  // 1. Procedural outer shell texture
+  // 1. Procedural outer shell texture (neutral grayscale tinted smoothly per theme)
   const circularShellMap = createCircularShellTexture(maxAnisotropy);
   ownTextures.push(circularShellMap);
 
@@ -481,7 +552,7 @@ export function createJourneyPath(
 
   const tunnelShellMat = new THREE.MeshStandardMaterial({
     map: circularShellMap,
-    color: 0x131d33,
+    color: _darkShellTint.clone(),
     metalness: 0.72,
     roughness: 0.44,
     envMapIntensity: 0.82,
@@ -517,19 +588,21 @@ export function createJourneyPath(
 
   const lowerCloudMat = createCloudFloorShaderMaterial({
     opacity: 0.48,
+    lightOpacity: 0.66,
     scale: 1.0,
     driftSpeed: 0.14,
     railUvLeft: (-neonRailOffset + lowerCloudHalfW) / (lowerCloudHalfW * 2),
     railUvRight: (neonRailOffset + lowerCloudHalfW) / (lowerCloudHalfW * 2),
-    additive: false,
+    additiveInDark: false,
   });
   const upperCloudMat = createCloudFloorShaderMaterial({
     opacity: 0.28,
+    lightOpacity: 0.44,
     scale: 1.42,
     driftSpeed: 0.24,
     railUvLeft: (-neonRailOffset + upperCloudHalfW) / (upperCloudHalfW * 2),
     railUvRight: (neonRailOffset + upperCloudHalfW) / (upperCloudHalfW * 2),
-    additive: true,
+    additiveInDark: true,
   });
   ownMaterials.push(lowerCloudMat, upperCloudMat);
 
@@ -572,9 +645,15 @@ export function createJourneyPath(
     coreColor: _coolCyanCore,
     summitColor: _summitCyanNeon,
     summitCore: _summitCyanCore,
+    lightBaseColor: _lightCyanNeon,
+    lightCoreColor: _lightCyanCore,
+    lightSummitColor: _lightSummitCyanNeon,
+    lightSummitCore: _lightSummitCyanCore,
     phase: 0.0,
     baseOpacity: 0.36,
     pulseOpacity: 0.92,
+    lightBaseOpacity: 0.56,
+    lightPulseOpacity: 0.95,
     isHalo: false,
   });
   const leftNeonHaloMat = createNeonPulseShaderMaterial({
@@ -582,9 +661,15 @@ export function createJourneyPath(
     coreColor: _coolCyanCore,
     summitColor: _summitCyanNeon,
     summitCore: _summitCyanCore,
+    lightBaseColor: _lightCyanNeon,
+    lightCoreColor: _lightCyanCore,
+    lightSummitColor: _lightSummitCyanNeon,
+    lightSummitCore: _lightSummitCyanCore,
     phase: 0.0,
     baseOpacity: 0.14,
     pulseOpacity: 0.42,
+    lightBaseOpacity: 0.16,
+    lightPulseOpacity: 0.36,
     isHalo: true,
   });
   const rightNeonCoreMat = createNeonPulseShaderMaterial({
@@ -592,9 +677,15 @@ export function createJourneyPath(
     coreColor: _warmAmberCore,
     summitColor: _summitVioletNeon,
     summitCore: _summitVioletCore,
+    lightBaseColor: _lightAmberNeon,
+    lightCoreColor: _lightAmberCore,
+    lightSummitColor: _lightSummitVioletNeon,
+    lightSummitCore: _lightSummitVioletCore,
     phase: 0.26,
     baseOpacity: 0.36,
     pulseOpacity: 0.92,
+    lightBaseOpacity: 0.56,
+    lightPulseOpacity: 0.95,
     isHalo: false,
   });
   const rightNeonHaloMat = createNeonPulseShaderMaterial({
@@ -602,9 +693,15 @@ export function createJourneyPath(
     coreColor: _warmAmberCore,
     summitColor: _summitVioletNeon,
     summitCore: _summitVioletCore,
+    lightBaseColor: _lightAmberNeon,
+    lightCoreColor: _lightAmberCore,
+    lightSummitColor: _lightSummitVioletNeon,
+    lightSummitCore: _lightSummitVioletCore,
     phase: 0.26,
     baseOpacity: 0.14,
     pulseOpacity: 0.42,
+    lightBaseOpacity: 0.16,
+    lightPulseOpacity: 0.36,
     isHalo: true,
   });
   ownMaterials.push(leftNeonCoreMat, leftNeonHaloMat, rightNeonCoreMat, rightNeonHaloMat);
@@ -629,8 +726,15 @@ export function createJourneyPath(
     rightNeonHaloMat,
   ] as const;
 
+  const blendingSwitchShaderMats = [
+    upperCloudMat,
+    leftNeonCoreMat,
+    leftNeonHaloMat,
+    rightNeonCoreMat,
+    rightNeonHaloMat,
+  ] as const;
+
   // 6. 18 Pure Circular Structural Rings + Split Dual-Tone Luminous Arcs
-  //    Zero square/diamond ribs or rectangular boxes — 100% seamless circular geometry
   const tunnelBays: DualToneTunnelBayRuntime[] = [];
   const bayCount = 18;
   const ringRadius = 4.95;
@@ -643,7 +747,6 @@ export function createJourneyPath(
   const rightCoreGeo = new THREE.TorusGeometry(ringRadius, 0.032, 10, 64, rightArcSpan);
   const rightGlowGeo = new THREE.TorusGeometry(ringRadius, 0.115, 10, 56, rightArcSpan);
 
-  // Concentric pure circular outer structural casing rings (smooth 64-segment circles)
   const housingRingGeo = new THREE.TorusGeometry(ringRadius + 0.16, 0.11, 10, 64);
   const outerCircularRibGeo = new THREE.TorusGeometry(ringRadius + 0.46, 0.16, 10, 64);
 
@@ -757,7 +860,7 @@ export function createJourneyPath(
 
   group.add(outerCircularRibInstanced, housingRingInstanced);
 
-  // 7. Pure Circular Dual-Tone Entrance Portal Frame (smooth 64-segment circular ring)
+  // 7. Pure Circular Dual-Tone Entrance Portal Frame
   const heroGroup = new THREE.Group();
   heroGroup.name = 'hero-circular-portal';
   heroGroup.position.set(0, 0.65, 16.5);
@@ -776,28 +879,28 @@ export function createJourneyPath(
   );
 
   const heroLeftCoreMat = new THREE.MeshBasicMaterial({
-    color: _coolCyanCore,
+    color: _coolCyanCore.clone(),
     transparent: true,
     opacity: 0.88,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const heroLeftGlowMat = new THREE.MeshBasicMaterial({
-    color: _coolCyanNeon,
+    color: _coolCyanNeon.clone(),
     transparent: true,
     opacity: 0.3,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const heroRightCoreMat = new THREE.MeshBasicMaterial({
-    color: _warmAmberCore,
+    color: _warmAmberCore.clone(),
     transparent: true,
     opacity: 0.88,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const heroRightGlowMat = new THREE.MeshBasicMaterial({
-    color: _warmAmberNeon,
+    color: _warmAmberNeon.clone(),
     transparent: true,
     opacity: 0.3,
     depthWrite: false,
@@ -835,21 +938,21 @@ export function createJourneyPath(
   geometries.push(daisCoreGeo, daisGlowGeo, daisMidGeo, backdropCoreGeo, backdropGlowGeo);
 
   const summitCoreMat = new THREE.MeshBasicMaterial({
-    color: 0xcffafe,
+    color: _summitCyanCore.clone(),
     transparent: true,
     opacity: 0.22,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const summitGlowMat = new THREE.MeshBasicMaterial({
-    color: GROWTH_COLORS.cyanHex,
+    color: _summitCyanNeon.clone(),
     transparent: true,
     opacity: 0.12,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const summitVioletMat = new THREE.MeshBasicMaterial({
-    color: GROWTH_COLORS.violetHex,
+    color: _summitVioletNeon.clone(),
     transparent: true,
     opacity: 0.18,
     depthWrite: false,
@@ -872,21 +975,75 @@ export function createJourneyPath(
   summitGroup.add(daisGlow, daisCore, daisMid, verticalGlow, verticalCore);
   group.add(summitGroup);
 
+  const blendingSwitchBasicMats: THREE.MeshBasicMaterial[] = [
+    heroLeftCoreMat,
+    heroLeftGlowMat,
+    heroRightCoreMat,
+    heroRightGlowMat,
+    summitCoreMat,
+    summitGlowMat,
+    summitVioletMat,
+  ];
+  for (let i = 0; i < tunnelBays.length; i++) {
+    blendingSwitchBasicMats.push(
+      tunnelBays[i].leftCoreMat,
+      tunnelBays[i].leftGlowMat,
+      tunnelBays[i].rightCoreMat,
+      tunnelBays[i].rightGlowMat,
+    );
+  }
+
   return {
     group,
     curve,
-    update(progress, elapsed, reducedMotion) {
+    update(progress, elapsed, reducedMotion, lightBlend) {
       const summitBlend = smoothstep(0.68, 0.94, progress);
+
+      // Switch additive glow to normal alpha blending in Light Mode so colors stay vivid
+      const wantLightBlending = lightBlend > 0.5;
+      if (wantLightBlending !== isLightBlendingActive) {
+        isLightBlendingActive = wantLightBlending;
+        const nextBlending = wantLightBlending ? THREE.NormalBlending : THREE.AdditiveBlending;
+        for (let i = 0; i < blendingSwitchShaderMats.length; i++) {
+          blendingSwitchShaderMats[i].blending = nextBlending;
+          blendingSwitchShaderMats[i].needsUpdate = true;
+        }
+        for (let i = 0; i < blendingSwitchBasicMats.length; i++) {
+          blendingSwitchBasicMats[i].blending = nextBlending;
+          blendingSwitchBasicMats[i].needsUpdate = true;
+        }
+      }
+
+      // Smooth outer cylindrical tunnel finish transition
+      tunnelShellMat.color.copy(_darkShellTint).lerp(_lightShellTint, lightBlend);
+      tunnelShellMat.metalness = THREE.MathUtils.lerp(0.72, 0.22, lightBlend);
+      tunnelShellMat.roughness = THREE.MathUtils.lerp(0.44, 0.54, lightBlend);
+      tunnelShellMat.envMapIntensity = THREE.MathUtils.lerp(0.82, 0.72, lightBlend);
 
       // Stream cloud drift & synchronized neon side-line pulses smoothly forward
       const shaderTime = reducedMotion ? 0.45 : elapsed;
       for (let i = 0; i < animatedFloorMaterials.length; i++) {
         animatedFloorMaterials[i].uniforms.uTime.value = shaderTime;
+        animatedFloorMaterials[i].uniforms.uLightMode.value = lightBlend;
       }
 
-      summitCoreMat.opacity = 0.18 + summitBlend * 0.62;
-      summitGlowMat.opacity = 0.1 + summitBlend * 0.26;
-      summitVioletMat.opacity = 0.14 + summitBlend * 0.3;
+      // Entrance portal dual-tone colors per theme
+      heroLeftCoreMat.color.copy(_coolCyanCore).lerp(_lightCyanCore, lightBlend);
+      heroLeftGlowMat.color.copy(_coolCyanNeon).lerp(_lightCyanNeon, lightBlend);
+      heroRightCoreMat.color.copy(_warmAmberCore).lerp(_lightAmberCore, lightBlend);
+      heroRightGlowMat.color.copy(_warmAmberNeon).lerp(_lightAmberNeon, lightBlend);
+      heroLeftCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
+      heroRightCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
+      heroLeftGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+      heroRightGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+
+      // Summit constellation rings
+      summitCoreMat.color.copy(_summitCyanCore).lerp(_lightSummitCyanCore, lightBlend);
+      summitGlowMat.color.copy(_summitCyanNeon).lerp(_lightSummitCyanNeon, lightBlend);
+      summitVioletMat.color.copy(_summitVioletNeon).lerp(_lightSummitVioletNeon, lightBlend);
+      summitCoreMat.opacity = (0.18 + summitBlend * 0.62) * THREE.MathUtils.lerp(1.0, 0.85, lightBlend);
+      summitGlowMat.opacity = (0.1 + summitBlend * 0.26) * THREE.MathUtils.lerp(1.0, 0.55, lightBlend);
+      summitVioletMat.opacity = (0.14 + summitBlend * 0.3) * THREE.MathUtils.lerp(1.0, 0.9, lightBlend);
 
       // Calm distance-attenuated circular tunnel rings: crisp near active station, soft in depth
       for (let i = 0; i < tunnelBays.length; i++) {
@@ -902,13 +1059,20 @@ export function createJourneyPath(
         _rightGlowScratch.copy(_warmAmberNeon).lerp(_summitVioletNeon, baySummitShift);
         _rightCoreScratch.copy(_warmAmberCore).lerp(_summitVioletCore, baySummitShift);
 
-        bay.leftGlowMat.color.copy(_leftGlowScratch);
-        bay.leftCoreMat.color.copy(_leftCoreScratch);
-        bay.rightGlowMat.color.copy(_rightGlowScratch);
-        bay.rightCoreMat.color.copy(_rightCoreScratch);
+        _leftGlowLightScratch.copy(_lightCyanNeon).lerp(_lightSummitCyanNeon, baySummitShift);
+        _leftCoreLightScratch.copy(_lightCyanCore).lerp(_lightSummitCyanCore, baySummitShift);
+        _rightGlowLightScratch.copy(_lightAmberNeon).lerp(_lightSummitVioletNeon, baySummitShift);
+        _rightCoreLightScratch.copy(_lightAmberCore).lerp(_lightSummitVioletCore, baySummitShift);
 
-        const baseCoreOpacity = 0.16 * farFade + proximity * 0.76;
-        const baseGlowOpacity = 0.04 * farFade + proximity * 0.26;
+        bay.leftGlowMat.color.copy(_leftGlowScratch).lerp(_leftGlowLightScratch, lightBlend);
+        bay.leftCoreMat.color.copy(_leftCoreScratch).lerp(_leftCoreLightScratch, lightBlend);
+        bay.rightGlowMat.color.copy(_rightGlowScratch).lerp(_rightGlowLightScratch, lightBlend);
+        bay.rightCoreMat.color.copy(_rightCoreScratch).lerp(_rightCoreLightScratch, lightBlend);
+
+        const baseCoreOpacity =
+          (0.16 * farFade + proximity * 0.76) * THREE.MathUtils.lerp(1.0, 0.82, lightBlend);
+        const baseGlowOpacity =
+          (0.04 * farFade + proximity * 0.26) * THREE.MathUtils.lerp(1.0, 0.52, lightBlend);
         bay.leftCoreMat.opacity = baseCoreOpacity;
         bay.leftGlowMat.opacity = baseGlowOpacity;
         bay.rightCoreMat.opacity = baseCoreOpacity;

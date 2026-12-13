@@ -2,10 +2,9 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import {
-  GROWTH_NODE_MAP,
-  type GrowthNodeId,
-} from '@/components/growth-network/config/growth-nodes';
+import { type GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { getGrowthNodeCopy } from '@/lib/i18n';
 import { STAGE_ICON_MAP, STAGE_IMAGE_MAP } from './stage-icons';
 
 interface StageVisualIconProps {
@@ -42,8 +41,9 @@ export default function StageVisualIcon({
   className = '',
 }: StageVisualIconProps) {
   const [imageError, setImageError] = useState(false);
+  const { lang } = useSitePreferences();
 
-  const node = GROWTH_NODE_MAP[nodeId];
+  const nodeCopy = getGrowthNodeCopy(nodeId, lang);
   const imageSrc = STAGE_IMAGE_MAP[nodeId];
   const FallbackIcon = STAGE_ICON_MAP[nodeId];
   const dim = SIZE_CLASSES[size];
@@ -51,12 +51,12 @@ export default function StageVisualIcon({
   if (imageSrc && !imageError) {
     return (
       <span
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-white/[0.12] bg-[#0C142B] p-1 ${dim.box} ${className}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-slate-900/15 bg-[#0C142B] p-1 dark:border-white/[0.12] ${dim.box} ${className}`}
       >
         <span className="relative h-full w-full">
           <Image
             src={imageSrc}
-            alt={node.faName}
+            alt={nodeCopy.label}
             fill
             sizes={dim.sizes}
             referrerPolicy="no-referrer"
@@ -70,7 +70,7 @@ export default function StageVisualIcon({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center border border-white/[0.12] bg-[#0C142B] text-[#CBD5E1] transition-colors ${dim.box} ${className}`}
+      className={`flex shrink-0 items-center justify-center border border-slate-900/15 bg-[#0C142B] text-[#CBD5E1] transition-colors dark:border-white/[0.12] ${dim.box} ${className}`}
     >
       <FallbackIcon className={dim.icon} aria-hidden="true" />
     </span>

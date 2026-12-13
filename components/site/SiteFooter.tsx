@@ -1,43 +1,51 @@
+'use client';
+
 import { ArrowUp } from 'lucide-react';
 import Link from 'next/link';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { UI_COPY } from '@/lib/i18n';
 
 interface SiteFooterProps {
   topHref?: string;
 }
 
-const FOOTER_LINKS = [
-  { href: '/', label: 'صفحه نخست' },
-  { href: '/services', label: 'خدمات' },
-  { href: '/portfolio', label: 'نمونه‌کارها' },
-  { href: '/about', label: 'درباره ما' },
-  { href: '/contact', label: 'تماس با ما' },
-] as const;
-
 export default function SiteFooter({ topHref = '#top' }: SiteFooterProps) {
+  const { lang } = useSitePreferences();
+  const navCopy = UI_COPY[lang].nav;
+  const footerCopy = UI_COPY[lang].footer;
+
+  const footerLinks = [
+    { href: '/', label: navCopy.home },
+    { href: '/services', label: navCopy.services },
+    { href: '/portfolio', label: navCopy.portfolio },
+    { href: '/about', label: navCopy.about },
+    { href: '/contact', label: navCopy.contact },
+  ] as const;
+
   return (
-    <footer className="relative border-t border-white/[0.08] bg-[#070B18] py-10">
+    <footer className="relative border-t border-hairline bg-canvas py-10 transition-colors duration-200">
       <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
           <Link
             href="/"
             dir="ltr"
-            className="font-latin font-semibold tracking-[0.18em] text-[#F8FAFC] transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            className="font-latin font-semibold tracking-[0.18em] text-ink transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
           >
             NOORATEAM
           </Link>
-          <span className="text-white/20" aria-hidden="true">
+          <span className="text-ink-muted/40" aria-hidden="true">
             ·
           </span>
-          <span>توسعه کسب‌وکار و معماری رشد دیجیتال</span>
+          <span>{footerCopy.tagline}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
-          <nav aria-label="لینک‌های فوتر" className="flex flex-wrap items-center gap-5">
-            {FOOTER_LINKS.map((link) => (
+        <div className="flex flex-wrap items-center gap-6 text-xs text-ink-muted">
+          <nav aria-label={footerCopy.linksAria} className="flex flex-wrap items-center gap-5">
+            {footerLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 {link.label}
               </Link>
@@ -46,10 +54,10 @@ export default function SiteFooter({ topHref = '#top' }: SiteFooterProps) {
 
           <a
             href={topHref}
-            aria-label="بازگشت به بالای صفحه"
-            className="inline-flex items-center gap-1.5 text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            aria-label={footerCopy.backToTopAria}
+            className="inline-flex items-center gap-1.5 text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
           >
-            <span>بالای صفحه</span>
+            <span>{footerCopy.backToTop}</span>
             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>

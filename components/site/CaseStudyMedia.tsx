@@ -27,10 +27,11 @@ export default function CaseStudyMedia({
   hoverZoom = false,
 }: CaseStudyMediaProps) {
   const [hasError, setHasError] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(priority);
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0B1226] ${aspectClass}`}
+      className={`relative w-full overflow-hidden rounded-2xl border border-hairline bg-canvas-alt ${aspectClass}`}
     >
       {!hasError ? (
         <Image
@@ -38,19 +39,21 @@ export default function CaseStudyMedia({
           alt={alt}
           fill
           priority={priority}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          quality={82}
           sizes={sizes}
           referrerPolicy="no-referrer"
+          onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
-          className={`object-cover ${
-            hoverZoom
-              ? 'transition-transform duration-300 ease-out group-hover:scale-[1.03]'
-              : ''
-          }`}
+          className={`object-cover transition-[opacity,transform] duration-300 ease-out ${
+            isLoaded ? 'opacity-100' : 'opacity-0'
+          } ${hoverZoom ? '[@media(hover:hover)]:group-hover:scale-[1.03]' : ''}`}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#101A36] via-[#0B1226] to-[#070B18] p-6 text-center">
-          <Layers className="h-6 w-6 text-[#94A3B8]" aria-hidden="true" />
-          <span className="max-w-xs text-xs font-medium text-[#CBD5E1]">{title}</span>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-canvas-alt p-6 text-center">
+          <Layers className="h-6 w-6 text-ink-muted" aria-hidden="true" />
+          <span className="max-w-xs text-xs font-medium text-ink-secondary">{title}</span>
         </div>
       )}
     </div>

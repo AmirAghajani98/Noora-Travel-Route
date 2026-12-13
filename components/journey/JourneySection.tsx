@@ -4,6 +4,8 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
 import { clamp01 } from '@/components/growth-network/config/scene-settings';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { UI_COPY } from '@/lib/i18n';
 import {
   getActiveJourneyStage,
   JOURNEY_LANDMARK_MAP,
@@ -20,10 +22,10 @@ const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex h-full w-full items-center justify-center bg-[#070B18]"
+      className="flex h-full w-full items-center justify-center bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18]"
       aria-busy="true"
     >
-      <div className="h-12 w-12 rounded-full border border-white/[0.1] border-t-[#8B5CF6]/80 animate-spin" />
+      <div className="h-12 w-12 animate-spin rounded-full border border-slate-900/10 border-t-accent dark:border-white/[0.1]" />
     </div>
   ),
 });
@@ -39,6 +41,8 @@ export default function JourneySection() {
   const stageMarkersRef = useRef<JourneyStageMarkersHandle | null>(null);
   const progressRef = useRef<number>(0);
   const dockHeightRef = useRef<number>(0);
+
+  const { lang, theme, isRtl } = useSitePreferences();
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<GrowthNodeId | null>(null);
@@ -185,7 +189,7 @@ export default function JourneySection() {
     travelToProgress(JOURNEY_STAGES[currentStageIndex + 1].focusProgress);
   }, [currentStageIndex, travelToProgress]);
 
-  // Keyboard step navigation (ArrowLeft / ArrowRight when journey is active in viewport)
+  // Keyboard step navigation adapted to RTL (Persian) and LTR (English)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -204,11 +208,13 @@ export default function JourneySection() {
       const inJourneyViewport = rect.top <= 40 && rect.bottom >= window.innerHeight * 0.65;
       if (!inJourneyViewport) return;
 
-      // In RTL: Left arrow advances forward through stages; Right arrow returns to previous
-      if (event.key === 'ArrowLeft' && canStepNext) {
+      const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+      const backKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+      if (event.key === forwardKey && canStepNext) {
         event.preventDefault();
         handleStepNext();
-      } else if (event.key === 'ArrowRight' && canStepPrev) {
+      } else if (event.key === backKey && canStepPrev) {
         event.preventDefault();
         handleStepPrev();
       }
@@ -216,7 +222,7 @@ export default function JourneySection() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canStepNext, canStepPrev, handleStepNext, handleStepPrev]);
+  }, [isRtl, canStepNext, canStepPrev, handleStepNext, handleStepPrev]);
 
   // Listen for stage jump events dispatched by the Services section below
   useEffect(() => {
@@ -277,17 +283,18 @@ export default function JourneySection() {
     <section
       id="journey"
       ref={trackRef}
-      aria-label="مسیر سه‌بعدی تعاملی رشد کسب‌وکار در نوراتیم"
+      aria-label={UI_COPY[lang].journey.sectionAria}
       className={
         reducedMotion
-          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#070B18]'
-          : 'relative h-[520vh] w-full bg-[#070B18] md:h-[620vh]'
+          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18]'
+          : 'relative h-[520vh] w-full bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18] md:h-[620vh]'
       }
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
         <JourneyCanvas
           progressRef={progressRef}
           reducedMotion={reducedMotion}
+          theme={theme}
           onControllerReady={handleControllerReady}
           onNodeSelect={handleNodeSelect}
           onNodeHover={setHoveredNodeId}

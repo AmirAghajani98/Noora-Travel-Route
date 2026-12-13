@@ -28,9 +28,13 @@ export interface JourneyLandmarksHandle {
     hoveredNodeId: GrowthNodeId | null,
     preset: ResponsiveScenePreset,
     reducedMotion: boolean,
+    lightBlend: number,
   ): void;
   dispose(): void;
 }
+
+const _darkSilverRing = new THREE.Color(0xe2e8f0);
+const _lightSlateRing = new THREE.Color(0x475569);
 
 interface WaypointRuntime {
   readonly config: JourneyLandmarkConfig;
@@ -59,12 +63,6 @@ interface WaypointRuntime {
   smoothedFocus: number;
 }
 
-/**
- * Constructs the 7 Soft Luminous Orbital Waypoint Stations along the neon light-ribbon
- * pathway. Each station features a glowing circular titanium-glass pad, rotating orbital
- * halos, and the stage's custom transparent 3D isometric icon floating cleanly as the
- * radiant centerpiece above the pad (with graceful orb fallback while textures load).
- */
 export function createJourneyLandmarks(
   materials: GrowthMaterialLibrary,
 ): JourneyLandmarksHandle {
@@ -77,10 +75,10 @@ export function createJourneyLandmarks(
   const markerAnchorPositions = new Map<GrowthNodeId, THREE.Vector3>();
   const loadedTextures: THREE.Texture[] = [];
   let isDisposed = false;
+  let isLightBlendingActive = false;
 
   const textureLoader = new THREE.TextureLoader();
 
-  // Smooth rounded shared geometries (high segments, zero sharp corners)
   const padOuterDiscGeo = new THREE.CylinderGeometry(0.96, 1.12, 0.08, 48);
   const padGlassCapGeo = new THREE.CylinderGeometry(0.84, 0.84, 0.03, 48);
   const padOuterRingGeo = new THREE.TorusGeometry(1.02, 0.022, 12, 64);
@@ -112,7 +110,6 @@ export function createJourneyLandmarks(
   for (let i = 0; i < JOURNEY_LANDMARKS.length; i++) {
     const cfg = JOURNEY_LANDMARKS[i];
 
-    // 1. Soft circular waypoint station pad anchored beside the ribbon
     const padGroup = new THREE.Group();
     padGroup.position.set(cfg.journeyPosition.x, cfg.journeyPosition.y - 1.02, cfg.journeyPosition.z);
 
@@ -133,7 +130,7 @@ export function createJourneyLandmarks(
     padOuterRing.position.y = 0.045;
 
     const padInnerRingMat = new THREE.MeshBasicMaterial({
-      color: 0xe2e8f0,
+      color: _darkSilverRing.clone(),
       transparent: true,
       opacity: 0.18,
       depthWrite: false,
@@ -146,11 +143,9 @@ export function createJourneyLandmarks(
     padGroup.add(padDisc, padCap, padOuterRing, padInnerRing);
     group.add(padGroup);
 
-    // 2. Floating Waypoint Beacon Root (houses custom 3D isometric icon + orbital halos)
     const beaconRoot = new THREE.Group();
     beaconRoot.name = `journey-waypoint-${cfg.nodeId}`;
 
-    // Fallback orb shown briefly until the transparent 3D icon texture finishes loading
     const coreMat = new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
       emissive: cfg.accentHex,
@@ -175,7 +170,6 @@ export function createJourneyLandmarks(
     shellMesh.renderOrder = 3;
     beaconRoot.add(shellMesh);
 
-    // Custom transparent 3D isometric stage icon floating as the station centerpiece
     const artworkMat = new THREE.SpriteMaterial({
       color: 0xffffff,
       transparent: true,
@@ -202,7 +196,7 @@ export function createJourneyLandmarks(
     beaconRoot.add(outerOrbit);
 
     const innerOrbitMat = new THREE.MeshBasicMaterial({
-      color: 0xe2e8f0,
+      color: _darkSilverRing.clone(),
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
@@ -223,7 +217,6 @@ export function createJourneyLandmarks(
     focusHalo.rotation.x = Math.PI * 0.46;
     beaconRoot.add(focusHalo);
 
-    // Subtle soft light tether rising upward toward the 3D-synced floating title + description card
     const tetherMat = new THREE.MeshBasicMaterial({
       color: cfg.accentHex,
       transparent: true,
@@ -236,7 +229,6 @@ export function createJourneyLandmarks(
     tetherMesh.position.y = 0.88;
     beaconRoot.add(tetherMesh);
 
-    // Layer-1 invisible raycast sphere for click/hover interaction
     const hitProxy = new THREE.Mesh(hitGeo, hitMat);
     hitProxy.layers.set(1);
     hitProxy.userData = { nodeId: cfg.nodeId };
@@ -287,7 +279,6 @@ export function createJourneyLandmarks(
     };
     runtimes.push(runtime);
 
-    // Async-load transparent 3D isometric icon PNG for this station
     const imageUrl = STAGE_IMAGE_MAP[cfg.nodeId];
     if (imageUrl) {
       textureLoader.load(
@@ -309,7 +300,6 @@ export function createJourneyLandmarks(
           runtime.artworkSprite.visible = true;
           runtime.artworkLoaded = true;
 
-          // Replace the generic orb core once the custom 3D sculpture texture is ready
           runtime.coreMesh.visible = false;
           runtime.shellMesh.visible = false;
         },
@@ -326,10 +316,30 @@ export function createJourneyLandmarks(
     hitProxies,
     nodePositions,
     markerAnchorPositions,
-    update(progress, elapsed, activeNodeId, hoveredNodeId, preset, reducedMotion) {
-      // Smooth convergence from journey waypoint pads into the unified Summit Constellation
+    update(progress, elapsed, activeNodeId, hoveredNodeId, preset, reducedMotion, lightBlend) {
       const convergeT = smootherstep(0.74, 0.885, progress);
       const ecosystemComplete = smoothstep(0.84, 0.95, progress);
+
+      const wantLightBlending = lightBlend > 0.5;
+      if (wantLightBlending !== isLightBlendingActive) {
+        isLightBlendingActive = wantLightBlending;
+        const nextBlending = wantLightBlending ? THREE.NormalBlending : THREE.AdditiveBlending;
+        for (let i = 0; i < runtimes.length; i++) {
+          const rt = runtimes[i];
+          rt.padRingMat.blending = nextBlending;
+          rt.padInnerRingMat.blending = nextBlending;
+          rt.outerOrbitMat.blending = nextBlending;
+          rt.innerOrbitMat.blending = nextBlending;
+          rt.focusHaloMat.blending = nextBlending;
+          rt.tetherMat.blending = nextBlending;
+          rt.padRingMat.needsUpdate = true;
+          rt.padInnerRingMat.needsUpdate = true;
+          rt.outerOrbitMat.needsUpdate = true;
+          rt.innerOrbitMat.needsUpdate = true;
+          rt.focusHaloMat.needsUpdate = true;
+          rt.tetherMat.needsUpdate = true;
+        }
+      }
 
       for (let i = 0; i < runtimes.length; i++) {
         const rt = runtimes[i];
@@ -347,14 +357,12 @@ export function createJourneyLandmarks(
 
         rt.padGroup.position.set(jX, jY - 1.02, jZ);
 
-        // Graceful arc lift during convergence
         const arcLift = Math.sin(convergeT * Math.PI) * (1.2 + (i % 3) * 0.35);
 
         const baseX = THREE.MathUtils.lerp(jX, ecoX, convergeT);
         const baseY = THREE.MathUtils.lerp(jY, ecoY, convergeT) + arcLift;
         const baseZ = THREE.MathUtils.lerp(jZ, ecoZ, convergeT);
 
-        // Gentle organic hovering motion
         const f = nodeMeta.floating;
         const floatAmp = reducedMotion ? 0 : (1 - ecosystemComplete * 0.6) * 0.42;
         const floatX = Math.sin(elapsed * f.frequencyX + f.phase) * f.amplitudeX * floatAmp;
@@ -371,13 +379,11 @@ export function createJourneyLandmarks(
         const targetFocus = isActive ? 1.0 : isHovered ? 0.72 : ecosystemComplete * 0.42;
         rt.smoothedFocus += (targetFocus - rt.smoothedFocus) * (reducedMotion ? 0.5 : 0.14);
 
-        // Balanced sizing for journey waypoint sculptures & summit constellation
         const journeyPresence = THREE.MathUtils.lerp(1.08, 0.86, convergeT);
         const finalScale =
           preset.nodeScale * journeyPresence * (0.9 + activation * 0.1 + rt.smoothedFocus * 0.12);
         rt.beaconRoot.scale.setScalar(finalScale);
 
-        // Smooth fade-in and subtle pulse on the custom 3D isometric icon sprite
         if (rt.artworkLoaded) {
           const targetOpacity = 0.88 + rt.smoothedFocus * 0.12;
           rt.artworkMat.opacity += (targetOpacity - rt.artworkMat.opacity) * 0.16;
@@ -388,7 +394,6 @@ export function createJourneyLandmarks(
           rt.shellMat.opacity = 0.18 + rt.smoothedFocus * 0.18;
         }
 
-        // Anchor point cleanly above the floating 3D sculpture for the 2D title + description card
         const anchorLift = THREE.MathUtils.lerp(1.36, 0.94, convergeT) * finalScale;
         rt.markerAnchor.set(
           rt.currentPosition.x,
@@ -396,7 +401,6 @@ export function createJourneyLandmarks(
           rt.currentPosition.z,
         );
 
-        // Animate delicate concentric orbital halos framing the 3D icon
         if (!reducedMotion) {
           rt.outerOrbit.rotation.z = elapsed * (0.38 + rt.smoothedFocus * 0.3) + f.phase;
           rt.outerOrbit.rotation.x = Math.PI * 0.44 + Math.sin(elapsed * 0.45 + f.phase) * 0.14;
@@ -404,19 +408,23 @@ export function createJourneyLandmarks(
           rt.innerOrbit.rotation.y = elapsed * 0.25 + f.phase;
         }
 
-        rt.outerOrbitMat.opacity = 0.24 + activation * 0.2 + rt.smoothedFocus * 0.3;
-        rt.innerOrbitMat.opacity = 0.14 + rt.smoothedFocus * 0.32;
+        // Keep silver accent rings crisp on both obsidian dark and pearl light backgrounds
+        rt.innerOrbitMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
+        rt.padInnerRingMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
 
-        // Vertical light tether softens during summit convergence
+        rt.outerOrbitMat.opacity =
+          (0.24 + activation * 0.2 + rt.smoothedFocus * 0.3) *
+          THREE.MathUtils.lerp(1.0, 0.9, lightBlend);
+        rt.innerOrbitMat.opacity =
+          (0.14 + rt.smoothedFocus * 0.32) * THREE.MathUtils.lerp(1.0, 0.85, lightBlend);
+
         const tetherOpacity = (0.14 + rt.smoothedFocus * 0.28) * (1 - convergeT * 0.68);
         rt.tetherMat.opacity = tetherOpacity;
         rt.tetherMesh.visible = tetherOpacity > 0.02;
 
-        // Pad rings glow softly as traveler approaches
         rt.padRingMat.opacity = 0.18 + activation * 0.34 + (isActive ? 0.36 : 0);
         rt.padInnerRingMat.opacity = 0.12 + (isActive ? 0.32 : 0.08);
 
-        // Focus halo ring expands softly around active station
         const haloOpacity = rt.smoothedFocus * 0.48;
         rt.focusHalo.visible = haloOpacity > 0.015;
         if (rt.focusHalo.visible) {

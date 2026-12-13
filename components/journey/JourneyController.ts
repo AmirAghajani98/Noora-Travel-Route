@@ -42,6 +42,7 @@ export interface JourneyControllerOptions {
   container: HTMLElement;
   initialProgress: number;
   reducedMotion: boolean;
+  initialTheme?: 'dark' | 'light';
   onNodeSelect?: (nodeId: GrowthNodeId) => void;
   onNodeHover?: (nodeId: GrowthNodeId | null) => void;
   onMarkersProject?: (markers: readonly ProjectedStageMarker[], viewportWidth: number) => void;
@@ -49,8 +50,24 @@ export interface JourneyControllerOptions {
 }
 
 const _accentColor = new THREE.Color();
-const _amberTunnelColor = new THREE.Color(0xf59e0b);
-const _violetSummitColor = new THREE.Color(GROWTH_COLORS.violetHex);
+const _darkBgColor = new THREE.Color(GROWTH_COLORS.bgHex);
+const _lightBgColor = new THREE.Color(0xeef2f8);
+const _darkHemiSky = new THREE.Color(0x5d78c2);
+const _lightHemiSky = new THREE.Color(0xf8fbff);
+const _darkHemiGround = new THREE.Color(0x080c1b);
+const _lightHemiGround = new THREE.Color(0xcbd5e1);
+const _darkKeyColor = new THREE.Color(0xe6f0ff);
+const _lightKeyColor = new THREE.Color(0xffffff);
+const _darkParticleTint = new THREE.Color(0xffffff);
+const _lightParticleTint = new THREE.Color(0x4f46e5);
+const _darkLeftCyanColor = new THREE.Color(0x38bdf8);
+const _lightLeftCyanColor = new THREE.Color(0x0284c7);
+const _darkAmberTunnelColor = new THREE.Color(0xf59e0b);
+const _lightAmberTunnelColor = new THREE.Color(0xd97706);
+const _darkVioletSummitColor = new THREE.Color(GROWTH_COLORS.violetHex);
+const _lightVioletSummitColor = new THREE.Color(0x6d28d9);
+const _blendedAmberColor = new THREE.Color();
+const _blendedVioletColor = new THREE.Color();
 const _lightTarget = new THREE.Vector3();
 const _cyanLightTarget = new THREE.Vector3();
 const _amberLightTarget = new THREE.Vector3();
@@ -110,6 +127,7 @@ export class JourneyController {
   private readonly isSoftwareGl: boolean;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
+  private readonly sceneBgColor: THREE.Color;
   private readonly fog: THREE.FogExp2;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly envRenderTarget: THREE.WebGLRenderTarget;
@@ -120,8 +138,10 @@ export class JourneyController {
   private readonly connections: NetworkConnectionsHandle;
   private readonly cameraController: JourneyCameraHandle;
 
+  private readonly hemiLight: THREE.HemisphereLight;
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.DirectionalLight;
+  private readonly counterBlueLight: THREE.DirectionalLight;
   private readonly travelerLight: THREE.PointLight;
   private readonly leftCyanLight: THREE.PointLight;
   private readonly rightAmberLight: THREE.PointLight;
@@ -142,6 +162,9 @@ export class JourneyController {
   private preset: ResponsiveScenePreset;
   private targetProgress: number;
   private renderedProgress: number;
+  private targetLightBlend: number;
+  private currentLightBlend: number;
+  private isLightParticlesActive = false;
   private reducedMotion: boolean;
   private hoveredNodeId: GrowthNodeId | null = null;
   private externalHoveredNodeId: GrowthNodeId | null = null;
@@ -174,6 +197,8 @@ export class JourneyController {
     this.container = options.container;
     this.targetProgress = clamp01(options.initialProgress);
     this.renderedProgress = this.targetProgress;
+    this.targetLightBlend = options.initialTheme === 'light' ? 1 : 0;
+    this.currentLightBlend = this.targetLightBlend;
     this.reducedMotion = options.reducedMotion;
     this.onNodeSelect = options.onNodeSelect;
     this.onNodeHover = options.onNodeHover;
@@ -221,7 +246,8 @@ export class JourneyController {
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(GROWTH_COLORS.bgHex);
+    this.sceneBgColor = new THREE.Color(GROWTH_COLORS.bgHex);
+    this.scene.background = this.sceneBgColor;
     this.fog = new THREE.FogExp2(GROWTH_COLORS.bgHex, 0.015);
     this.scene.fog = this.fog;
 
@@ -238,8 +264,8 @@ export class JourneyController {
     pmrem.dispose();
 
     // Soft atmospheric 3-point + travelling dynamic point lighting rig
-    const hemiLight = new THREE.HemisphereLight(0x5d78c2, 0x080c1b, 0.78);
-    this.scene.add(hemiLight);
+    this.hemiLight = new THREE.HemisphereLight(0x5d78c2, 0x080c1b, 0.78);
+    this.scene.add(this.hemiLight);
 
     this.keyLight = new THREE.DirectionalLight(0xe6f0ff, 1.75);
     this.keyLight.position.set(12, 16, 14);
@@ -249,9 +275,9 @@ export class JourneyController {
     this.rimLight.position.set(-14, 7, -12);
     this.scene.add(this.rimLight);
 
-    const counterBlueLight = new THREE.DirectionalLight(GROWTH_COLORS.blueHex, 0.76);
-    counterBlueLight.position.set(10, -6, -18);
-    this.scene.add(counterBlueLight);
+    this.counterBlueLight = new THREE.DirectionalLight(GROWTH_COLORS.blueHex, 0.76);
+    this.counterBlueLight.position.set(10, -6, -18);
+    this.scene.add(this.counterBlueLight);
 
     this.travelerLight = new THREE.PointLight(GROWTH_COLORS.violetHex, 4.2, 24, 1.45);
     this.travelerLight.position.set(0, 2.2, 20);
@@ -386,6 +412,15 @@ export class JourneyController {
     this.reducedMotion = enabled;
     if (enabled) {
       this.renderedProgress = this.targetProgress;
+      this.currentLightBlend = this.targetLightBlend;
+    }
+    this.ensureLoopRunning();
+  }
+
+  public setTheme(theme: 'dark' | 'light'): void {
+    this.targetLightBlend = theme === 'light' ? 1 : 0;
+    if (this.reducedMotion) {
+      this.currentLightBlend = this.targetLightBlend;
     }
     this.ensureLoopRunning();
   }
@@ -633,6 +668,24 @@ export class JourneyController {
       }
     }
 
+    if (this.reducedMotion || dt === 0) {
+      this.currentLightBlend = this.targetLightBlend;
+    } else {
+      const themeDiff = this.targetLightBlend - this.currentLightBlend;
+      if (Math.abs(themeDiff) < 0.0005) {
+        this.currentLightBlend = this.targetLightBlend;
+      } else {
+        this.currentLightBlend = THREE.MathUtils.damp(
+          this.currentLightBlend,
+          this.targetLightBlend,
+          6.5,
+          dt,
+        );
+      }
+    }
+
+    const lb = this.currentLightBlend;
+
     if (!this.reducedMotion) {
       this.elapsedSeconds += dt;
     }
@@ -641,12 +694,47 @@ export class JourneyController {
     this.smoothedPointerX += (this.pointerNormX - this.smoothedPointerX) * pointerAlpha;
     this.smoothedPointerY += (this.pointerNormY - this.smoothedPointerY) * pointerAlpha;
 
+    // 0. Smoothly adapt global scene atmosphere, PBR materials, lights, and particle blending to active theme
+    this.materials.setThemeBlend(lb);
+
+    this.sceneBgColor.copy(_darkBgColor).lerp(_lightBgColor, lb);
+    this.fog.color.copy(this.sceneBgColor);
+
+    this.hemiLight.color.copy(_darkHemiSky).lerp(_lightHemiSky, lb);
+    this.hemiLight.groundColor.copy(_darkHemiGround).lerp(_lightHemiGround, lb);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.78, 1.45, lb);
+
+    this.keyLight.color.copy(_darkKeyColor).lerp(_lightKeyColor, lb);
+    this.keyLight.intensity = THREE.MathUtils.lerp(1.75, 2.05, lb);
+
+    this.rimLight.intensity = THREE.MathUtils.lerp(1.2, 0.65, lb);
+    this.counterBlueLight.intensity = THREE.MathUtils.lerp(0.76, 0.42, lb);
+
+    this.travelerLight.intensity = THREE.MathUtils.lerp(4.2, 1.6, lb);
+    this.leftCyanLight.intensity = THREE.MathUtils.lerp(5.2, 1.8, lb);
+    this.rightAmberLight.intensity = THREE.MathUtils.lerp(4.8, 1.6, lb);
+    this.leftCyanLight.color.copy(_darkLeftCyanColor).lerp(_lightLeftCyanColor, lb);
+
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 1.05, lb);
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.15, 1.02, lb);
+
+    const useLightParticles = lb > 0.5;
+    if (useLightParticles !== this.isLightParticlesActive) {
+      this.isLightParticlesActive = useLightParticles;
+      this.particlesMat.blending = useLightParticles
+        ? THREE.NormalBlending
+        : THREE.AdditiveBlending;
+      this.particlesMat.needsUpdate = true;
+    }
+    this.particlesMat.opacity = THREE.MathUtils.lerp(0.22, 0.36, lb);
+    this.particlesMat.color.copy(_darkParticleTint).lerp(_lightParticleTint, lb);
+
     const activeStage = getActiveJourneyStage(this.renderedProgress);
     const activeNodeId: GrowthNodeId | null = activeStage.nodeId ?? null;
     const effectiveHoveredId = this.externalHoveredNodeId ?? this.hoveredNodeId;
 
-    // 1. Update fluid luminous light-ribbon & curved horizon rings
-    this.journeyPath.update(this.renderedProgress, this.elapsedSeconds, this.reducedMotion);
+    // 1. Update fluid luminous light-ribbon, cloud floor & circular tunnel bays
+    this.journeyPath.update(this.renderedProgress, this.elapsedSeconds, this.reducedMotion, lb);
 
     // 2. Update 7 soft luminous orbital waypoint stations & summit convergence
     this.landmarks.update(
@@ -656,6 +744,7 @@ export class JourneyController {
       effectiveHoveredId,
       this.preset,
       this.reducedMotion,
+      lb,
     );
 
     // 3. Map summit convergence window [0.76 -> 0.94] onto network energy tubes
@@ -669,6 +758,7 @@ export class JourneyController {
       this.preset.targetSpreadX,
       this.preset.targetSpreadY,
       this.preset.targetSpreadZ,
+      lb,
     );
 
     // 4. Update scroll-driven camera choreography + dynamic bottom-dock frustum offset
@@ -709,7 +799,9 @@ export class JourneyController {
     this.projectStageMarkers(activeNodeId, effectiveHoveredId);
 
     // 6. Synchronize travelling light, dual-tone tunnel bounce lights, and fog mood
-    this.fog.density += (this.cameraController.currentFogDensity - this.fog.density) * 0.08;
+    const targetFogDensity =
+      this.cameraController.currentFogDensity * THREE.MathUtils.lerp(1.0, 0.84, lb);
+    this.fog.density += (targetFogDensity - this.fog.density) * (dt === 0 ? 1 : 0.08);
 
     const look = this.cameraController.currentLookTarget;
     if (activeNodeId) {
@@ -733,7 +825,9 @@ export class JourneyController {
     this.rightAmberLight.position.lerp(_amberLightTarget, lightLerp);
 
     const summitShift = smoothstep(0.68, 0.9, this.renderedProgress);
-    this.rightAmberLight.color.copy(_amberTunnelColor).lerp(_violetSummitColor, summitShift);
+    _blendedAmberColor.copy(_darkAmberTunnelColor).lerp(_lightAmberTunnelColor, lb);
+    _blendedVioletColor.copy(_darkVioletSummitColor).lerp(_lightVioletSummitColor, lb);
+    this.rightAmberLight.color.copy(_blendedAmberColor).lerp(_blendedVioletColor, summitShift);
 
     _accentColor.setHex(this.cameraController.currentAccentHex);
     this.travelerLight.color.lerp(_accentColor, dt === 0 ? 1 : 0.08);

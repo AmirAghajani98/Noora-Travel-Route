@@ -1,18 +1,24 @@
 'use client';
 
-import { ArrowLeft, ArrowUpLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
-  GROWTH_NODE_MAP,
   GROWTH_NODES,
   type GrowthNodeId,
 } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { getGrowthNodeCopy, UI_COPY } from '@/lib/i18n';
 
 export default function CapabilitiesOverview() {
   const [highlightedId, setHighlightedId] = useState<GrowthNodeId | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const { lang, isRtl } = useSitePreferences();
+
+  const homeCopy = UI_COPY[lang].home;
+  const ActionArrow = isRtl ? ArrowLeft : ArrowRight;
+  const InspectArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
 
   useEffect(() => {
     return () => {
@@ -30,7 +36,7 @@ export default function CapabilitiesOverview() {
     );
   };
 
-  const handleConsultNode = (focusPillar: string) => {
+  const handleConsultNode = (focusPillar: GrowthNodeId) => {
     window.dispatchEvent(
       new CustomEvent('noorateam:select-consultation', {
         detail: { focusPillar },
@@ -53,43 +59,43 @@ export default function CapabilitiesOverview() {
 
   const primaryNodes = GROWTH_NODES.slice(0, 6);
   const capstoneNode = GROWTH_NODES[6];
+  const capstoneCopy = getGrowthNodeCopy(capstoneNode.id, lang);
 
   return (
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="relative overflow-hidden bg-[#070B18] py-20 sm:py-28"
+      className="relative overflow-hidden bg-canvas py-20 transition-colors duration-200 sm:py-28"
     >
       <div className="soft-section-divider absolute inset-x-0 top-0" aria-hidden="true" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <p className="flex items-center gap-2 text-xs font-medium text-[#CBD5E1]">
-              <span>خدمات</span>
-              <span className="text-white/25" aria-hidden="true">
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span>{homeCopy.servicesKicker}</span>
+              <span className="text-ink-muted/40" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#94A3B8]">هفت ایستگاه متصل رشد</span>
+              <span className="text-ink-muted">{homeCopy.servicesKickerSub}</span>
             </p>
             <h2
               id="services-heading"
-              className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-4xl [text-wrap:balance]"
+              className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-ink sm:text-4xl [text-wrap:balance]"
             >
-              هر تخصص برای اتصال طراحی شده است، نه فعالیت جزیره‌ای.
+              {homeCopy.servicesHeading}
             </h2>
           </div>
           <div className="lg:col-span-5">
-            <p className="text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
-              هر حوزهٔ خدماتی متناظر با یکی از ایستگاه‌های مسیر رشد سه‌بعدی است. می‌توانید هر
-              ایستگاه را روی صحنه سه‌بعدی بازبینی کنید یا جزئیات کامل هر خدمت را ببینید.
+            <p className="text-sm leading-7 text-ink-secondary sm:text-[15px]">
+              {homeCopy.servicesIntro}
             </p>
             <Link
               href="/services"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:text-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
             >
-              <span>مشاهدهٔ صفحهٔ کامل خدمات و فرآیند همکاری</span>
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{homeCopy.servicesFullLink}</span>
+              <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -98,6 +104,7 @@ export default function CapabilitiesOverview() {
         <ol className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {primaryNodes.map((node) => {
             const isHighlighted = highlightedId === node.id;
+            const nodeCopy = getGrowthNodeCopy(node.id, lang);
 
             return (
               <li
@@ -105,7 +112,7 @@ export default function CapabilitiesOverview() {
                 id={`service-stage-${node.id}`}
                 className={`soft-dark-card group flex flex-col justify-between p-6 sm:p-7 ${
                   isHighlighted
-                    ? 'ring-2 ring-[#A78BFA]/70 border-[#A78BFA]/50'
+                    ? 'ring-2 ring-[#7C3AED]/70 border-[#7C3AED]/50 dark:ring-[#A78BFA]/70 dark:border-[#A78BFA]/50'
                     : ''
                 }`}
               >
@@ -116,15 +123,15 @@ export default function CapabilitiesOverview() {
                       <div className="flex items-center gap-1.5 text-sm min-w-0">
                         <span
                           dir="ltr"
-                          className="font-mono text-xs font-medium tabular-nums text-[#94A3B8]"
+                          className="font-mono text-xs font-medium tabular-nums text-ink-muted"
                         >
                           {node.stageNumber}
                         </span>
-                        <span className="text-white/20" aria-hidden="true">
+                        <span className="text-ink-muted/40" aria-hidden="true">
                           ·
                         </span>
-                        <span className="truncate font-semibold text-[#F8FAFC]">
-                          {node.faName}
+                        <span className="truncate font-semibold text-ink">
+                          {nodeCopy.label}
                         </span>
                       </div>
                     </div>
@@ -132,38 +139,38 @@ export default function CapabilitiesOverview() {
                     <button
                       type="button"
                       onClick={() => handleInspectNode(node.id)}
-                      aria-label={`مشاهده ایستگاه ${node.faName} در مسیر سه‌بعدی`}
-                      className="inline-flex min-h-9 items-center gap-1 px-1.5 py-1 text-xs font-medium text-[#94A3B8] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 cursor-pointer"
+                      aria-label={`${homeCopy.viewInPathAria}: ${nodeCopy.label}`}
+                      className="inline-flex min-h-9 items-center gap-1 px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <span>در مسیر</span>
-                      <ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{homeCopy.inPath}</span>
+                      <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <h3 className="mt-5 font-display text-lg font-semibold leading-snug text-[#F8FAFC] [text-wrap:balance]">
-                    {node.headline}
+                  <h3 className="mt-5 font-display text-lg font-semibold leading-snug text-ink [text-wrap:balance]">
+                    {nodeCopy.headline}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-7 text-[#B8C4D8]">
-                    {node.capabilityDetail}
+                  <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
+                    {nodeCopy.capabilityDetail}
                   </p>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[#94A3B8]">
-                    <span className="text-[#94A3B8]">متصل به:</span>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 text-ink-muted">
+                    <span>{homeCopy.connectedTo}</span>
                     {node.relatedNodes.map((relId, relIndex) => {
-                      const relNode = GROWTH_NODE_MAP[relId];
+                      const relCopy = getGrowthNodeCopy(relId, lang);
                       return (
                         <span key={relId} className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleJumpRelatedCard(relId)}
-                            className="text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
+                            className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
                           >
-                            {relNode.faName}
+                            {relCopy.label}
                           </button>
                           {relIndex < node.relatedNodes.length - 1 && (
-                            <span className="text-white/20" aria-hidden="true">
+                            <span className="text-ink-muted/40" aria-hidden="true">
                               ·
                             </span>
                           )}
@@ -174,13 +181,11 @@ export default function CapabilitiesOverview() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      handleConsultNode(`${node.stageNumber} / ${node.faName}`)
-                    }
-                    className="inline-flex items-center gap-1 font-medium text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
+                    onClick={() => handleConsultNode(node.id)}
+                    className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
                   >
-                    <span>مشاوره</span>
-                    <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                    <span>{homeCopy.consult}</span>
+                    <ActionArrow className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </div>
               </li>
@@ -192,7 +197,7 @@ export default function CapabilitiesOverview() {
             id={`service-stage-${capstoneNode.id}`}
             className={`soft-dark-card md:col-span-2 lg:col-span-3 p-6 sm:p-8 ${
               highlightedId === capstoneNode.id
-                ? 'ring-2 ring-[#A78BFA]/70 border-[#A78BFA]/50'
+                ? 'ring-2 ring-[#7C3AED]/70 border-[#7C3AED]/50 dark:ring-[#A78BFA]/70 dark:border-[#A78BFA]/50'
                 : ''
             }`}
           >
@@ -204,45 +209,45 @@ export default function CapabilitiesOverview() {
                     <div className="flex items-center gap-2 text-sm">
                       <span
                         dir="ltr"
-                        className="font-mono text-xs font-medium tabular-nums text-[#94A3B8]"
+                        className="font-mono text-xs font-medium tabular-nums text-ink-muted"
                       >
                         {capstoneNode.stageNumber} / 07
                       </span>
-                      <span className="text-white/20" aria-hidden="true">
+                      <span className="text-ink-muted/40" aria-hidden="true">
                         ·
                       </span>
-                      <span className="font-semibold text-[#F8FAFC]">
-                        {capstoneNode.faName}
+                      <span className="font-semibold text-ink">
+                        {capstoneCopy.label}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#94A3B8]">
-                      نقطه همگرایی کل سیستم رشد دیجیتال
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {homeCopy.capstoneSub}
                     </p>
                   </div>
                 </div>
 
-                <h3 className="mt-5 font-display text-xl font-semibold leading-snug text-[#F8FAFC] sm:text-2xl [text-wrap:balance]">
-                  {capstoneNode.headline}
+                <h3 className="mt-5 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [text-wrap:balance]">
+                  {capstoneCopy.headline}
                 </h3>
-                <p className="mt-2.5 max-w-2xl text-sm leading-7 text-[#B8C4D8] sm:text-[15px]">
-                  {capstoneNode.capabilityDetail}
+                <p className="mt-2.5 max-w-2xl text-sm leading-7 text-ink-secondary sm:text-[15px]">
+                  {capstoneCopy.capabilityDetail}
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
-                  <span>متصل به:</span>
+                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  <span>{homeCopy.connectedTo}</span>
                   {capstoneNode.relatedNodes.map((relId, relIndex) => {
-                    const relNode = GROWTH_NODE_MAP[relId];
+                    const relCopy = getGrowthNodeCopy(relId, lang);
                     return (
                       <span key={relId} className="inline-flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleJumpRelatedCard(relId)}
-                          className="text-[#CBD5E1] transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
+                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
                         >
-                          {relNode.faName}
+                          {relCopy.label}
                         </button>
                         {relIndex < capstoneNode.relatedNodes.length - 1 && (
-                          <span className="text-white/20" aria-hidden="true">
+                          <span className="text-ink-muted/40" aria-hidden="true">
                             ·
                           </span>
                         )}
@@ -252,23 +257,23 @@ export default function CapabilitiesOverview() {
                 </div>
               </div>
 
-              {/* Left Capstone Summary & Actions */}
-              <div className="flex flex-col justify-between gap-6 border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-r lg:border-t-0 lg:pr-8 lg:pt-0">
+              {/* Capstone Summary & Actions */}
+              <div className="flex flex-col justify-between gap-6 border-t border-hairline pt-6 lg:col-span-5 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
                 <dl className="grid grid-cols-2 gap-4">
                   <div>
-                    <dt className="text-xs text-[#94A3B8]">ارکان متصل</dt>
+                    <dt className="text-xs text-ink-muted">{homeCopy.connectedPillars}</dt>
                     <dd
                       dir="ltr"
-                      className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#F8FAFC]"
+                      className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink"
                     >
                       07
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#94A3B8]">پیوندهای ساختاری</dt>
+                    <dt className="text-xs text-ink-muted">{homeCopy.structuralLinks}</dt>
                     <dd
                       dir="ltr"
-                      className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#F8FAFC]"
+                      className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink"
                     >
                       11
                     </dd>
@@ -278,23 +283,19 @@ export default function CapabilitiesOverview() {
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() =>
-                      handleConsultNode(
-                        `${capstoneNode.stageNumber} / ${capstoneNode.faName}`,
-                      )
-                    }
+                    onClick={() => handleConsultNode(capstoneNode.id)}
                     className="btn-primary-noora inline-flex min-h-10 items-center gap-2 px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
                   >
-                    <span>مشاوره معماری هوشمند</span>
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{homeCopy.consultIntelligence}</span>
+                    <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleInspectNode(capstoneNode.id)}
                     className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
                   >
-                    <span>مشاهده در مسیر</span>
-                    <ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{homeCopy.viewInPathBtn}</span>
+                    <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>

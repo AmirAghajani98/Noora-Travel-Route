@@ -1,32 +1,48 @@
 'use client';
 
-import { Menu, X } from 'lucide-react';
+import { Globe, Menu, Moon, Sun, X } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-const NAV_LINKS = [
-  { href: '/', label: 'صفحه نخست', matchPrefix: false },
-  { href: '/services', label: 'خدمات', matchPrefix: true },
-  { href: '/portfolio', label: 'نمونه‌کارها', matchPrefix: true },
-  { href: '/about', label: 'درباره ما', matchPrefix: true },
-  { href: '/contact', label: 'تماس با ما', matchPrefix: true },
-] as const;
+import { EDITORIAL_EASE } from '@/components/site/MotionReveal';
+import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
+import { UI_COPY } from '@/lib/i18n';
 
 export default function SiteHeader() {
   const pathname = usePathname() || '/';
   const [mobileOpen, setMobileOpen] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const { lang, isDark, toggleLang, toggleTheme } = useSitePreferences();
 
-  // Dismiss mobile drawer on Escape
+  const navCopy = UI_COPY[lang].nav;
+
+  const navLinks = [
+    { href: '/', label: navCopy.home, matchPrefix: false },
+    { href: '/services', label: navCopy.services, matchPrefix: true },
+    { href: '/portfolio', label: navCopy.portfolio, matchPrefix: true },
+    { href: '/about', label: navCopy.about, matchPrefix: true },
+    { href: '/contact', label: navCopy.contact, matchPrefix: true },
+  ] as const;
+
+  // Dismiss mobile drawer on Escape and prevent background scroll bleed on mobile
   useEffect(() => {
     if (!mobileOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileOpen]);
 
   const isLinkActive = (href: string, matchPrefix: boolean) => {
@@ -35,23 +51,23 @@ export default function SiteHeader() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.08] bg-[#070B18]/94">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-8 px-4 sm:h-16 sm:px-8 lg:px-12">
+    <header className="fixed inset-x-0 top-0 z-30 border-b border-hairline bg-[var(--noora-header-bg)] transition-colors duration-200">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:gap-6 sm:px-8 lg:px-12">
         {/* Zone 1: Single-element Brand Wordmark */}
         <Link
           href="/"
           dir="ltr"
-          className="font-latin text-sm font-semibold tracking-[0.18em] text-[#F8FAFC] transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 sm:text-[15px]"
+          className="font-latin text-sm font-semibold tracking-[0.18em] text-ink transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 sm:text-[15px]"
         >
           NOORATEAM
         </Link>
 
         {/* Zone 2: 5 clean single-line typographic route links */}
         <nav
-          aria-label="منوی اصلی"
-          className="hidden items-center gap-7 text-sm font-medium md:flex"
+          aria-label={navCopy.mainNavAria}
+          className="hidden items-center gap-6 text-sm font-medium md:flex lg:gap-7"
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const isActive = isLinkActive(link.href, link.matchPrefix);
             return (
               <Link
@@ -59,13 +75,13 @@ export default function SiteHeader() {
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 ${
-                  isActive ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                  isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {link.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-[#F8FAFC] transition-opacity duration-150 ${
+                  className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-ink transition-opacity duration-150 ${
                     isActive ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
@@ -74,13 +90,42 @@ export default function SiteHeader() {
           })}
         </nav>
 
-        {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Compact Language + Theme Toggles, Primary CTA & Mobile Trigger */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Language Switcher (EN / FA) */}
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={navCopy.switchLangAria}
+            title={navCopy.switchLangAria}
+            className="btn-secondary-noora inline-flex h-9 items-center gap-1.5 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 touch-manipulation cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] sm:h-10 sm:px-3"
+          >
+            <Globe className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+            <span dir="ltr" className="font-latin text-[11px] font-semibold tracking-wider">
+              {navCopy.switchLangLabel}
+            </span>
+          </button>
+
+          {/* Theme Switcher (Dark / Light) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? navCopy.switchToLight : navCopy.switchToDark}
+            title={isDark ? navCopy.switchToLight : navCopy.switchToDark}
+            className="btn-secondary-noora inline-flex h-9 w-9 items-center justify-center shrink-0 touch-manipulation cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] sm:h-10 sm:w-10"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
+            )}
+          </button>
+
           <Link
             href="/contact"
-            className="btn-primary-noora hidden min-h-10 items-center px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 sm:inline-flex"
+            className="btn-primary-noora hidden min-h-10 items-center px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 lg:inline-flex"
           >
-            شروع گفت‌وگو
+            {navCopy.startConversation}
           </Link>
 
           <button
@@ -88,8 +133,8 @@ export default function SiteHeader() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-site-nav"
-            aria-label={mobileOpen ? 'بستن منو' : 'باز کردن منو'}
-            className="btn-secondary-noora inline-flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] md:hidden cursor-pointer"
+            aria-label={mobileOpen ? navCopy.closeMenu : navCopy.openMenu}
+            className="btn-secondary-noora inline-flex h-10 w-10 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] md:hidden touch-manipulation cursor-pointer"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -100,50 +145,66 @@ export default function SiteHeader() {
         </div>
       </div>
 
-      {/* Click-outside backdrop + Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <>
-          <div
-            aria-hidden="true"
-            onClick={() => setMobileOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-14 z-20 bg-[#040712]/70 md:hidden"
-          />
-          <nav
-            id="mobile-site-nav"
-            aria-label="منوی موبایل"
-            className="relative z-30 border-t border-white/[0.08] bg-[#080E22] px-4 pb-5 pt-3 md:hidden"
-          >
-            <div className="flex flex-col divide-y divide-white/[0.06]">
-              {NAV_LINKS.map((link) => {
-                const isActive = isLinkActive(link.href, link.matchPrefix);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`flex min-h-12 items-center justify-between py-2.5 text-sm font-medium transition-colors ${
-                      isActive ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                    }`}
-                  >
-                    <span>{link.label}</span>
-                    {isActive && (
-                      <span className="h-1 w-5 rounded-full bg-[#F8FAFC]" />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-            <Link
-              href="/contact"
+      {/* Smooth Compositor-Only Click-Outside Backdrop + Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <m.div
+              key="mobile-backdrop"
+              aria-hidden="true"
               onClick={() => setMobileOpen(false)}
-              className="btn-primary-noora mt-4 inline-flex min-h-11 w-full items-center justify-center px-5 py-2.5 text-sm font-medium"
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={prefersReduced ? { duration: 0 } : { duration: 0.16 }}
+              className="fixed inset-x-0 bottom-0 top-14 z-20 bg-slate-950/55 dark:bg-[#040712]/70 md:hidden"
+            />
+            <m.nav
+              key="mobile-drawer"
+              id="mobile-site-nav"
+              aria-label={navCopy.mobileNavAria}
+              initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { duration: 0.18, ease: EDITORIAL_EASE }
+              }
+              className="relative z-30 border-t border-hairline bg-surface px-4 pb-5 pt-3 shadow-lg md:hidden"
             >
-              شروع گفت‌وگو
-            </Link>
-          </nav>
-        </>
-      )}
+              <div className="flex flex-col divide-y divide-hairline">
+                {navLinks.map((link) => {
+                  const isActive = isLinkActive(link.href, link.matchPrefix);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`flex min-h-12 items-center justify-between py-2.5 text-sm font-medium transition-colors touch-manipulation ${
+                        isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      {isActive && (
+                        <span className="h-1 w-5 rounded-full bg-ink" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+              <Link
+                href="/contact"
+                onClick={() => setMobileOpen(false)}
+                className="btn-primary-noora mt-4 inline-flex min-h-11 w-full items-center justify-center px-5 py-2.5 text-sm font-medium"
+              >
+                {navCopy.startConversation}
+              </Link>
+            </m.nav>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

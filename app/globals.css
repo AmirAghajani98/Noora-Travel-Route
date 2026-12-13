@@ -1,12 +1,27 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-display: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
-  --font-sans: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
+  --font-display: var(--noora-font-display);
+  --font-sans: var(--noora-font-sans);
   --font-latin: var(--font-latin), system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
 
+  /* Semantic Dual-Theme Surface & Ink Utilities */
+  --color-canvas: var(--noora-canvas);
+  --color-canvas-alt: var(--noora-canvas-alt);
+  --color-surface: var(--noora-surface);
+  --color-surface-elevated: var(--noora-surface-elevated);
+  --color-ink: var(--noora-ink);
+  --color-ink-secondary: var(--noora-ink-secondary);
+  --color-ink-muted: var(--noora-ink-muted);
+  --color-hairline: var(--noora-hairline);
+  --color-hairline-strong: var(--noora-hairline-strong);
+  --color-accent: var(--noora-accent);
+  --color-accent-hover: var(--noora-accent-hover);
+
+  /* Legacy 3D Growth Tokens */
   --color-growth-bg: var(--growth-bg);
   --color-growth-bg-secondary: var(--growth-bg-secondary);
   --color-growth-atmosphere: var(--growth-atmosphere);
@@ -19,94 +34,184 @@
   --color-growth-text-muted: var(--growth-text-muted);
 }
 
+/* Default Light Theme (Cool Architectural Slate, WCAG AA calibrated) */
 :root {
-  /* Core brand palette synced with the 3D growth journey */
+  --noora-font-display: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
+  --noora-font-sans: var(--font-vazirmatn), var(--font-latin), system-ui, sans-serif;
+
+  --noora-canvas: #F8FAFC;
+  --noora-canvas-alt: #F1F5F9;
+  --noora-surface: #FFFFFF;
+  --noora-surface-elevated: #E2E8F0;
+  --noora-header-bg: rgba(248, 250, 252, 0.96);
+
+  --noora-ink: #0F172A;
+  --noora-ink-secondary: #334155;
+  --noora-ink-muted: #52627A;
+
+  --noora-hairline: rgba(15, 23, 42, 0.1);
+  --noora-hairline-strong: rgba(15, 23, 42, 0.2);
+  --noora-accent: #7C3AED;
+  --noora-accent-hover: #6D28D9;
+
+  /* Architectural Surface Tokens (Light) */
+  --sd-panel-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  --sd-panel-shadow: 0 18px 42px -28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --sd-card-bg: #FFFFFF;
+  --sd-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sd-card-hover-border: rgba(15, 23, 42, 0.22);
+  --sd-card-hover-shadow: 0 16px 36px -24px rgba(15, 23, 42, 0.18);
+
+  --sd-input-bg: #FFFFFF;
+  --sd-input-border: rgba(15, 23, 42, 0.16);
+  --sd-input-hover-border: rgba(15, 23, 42, 0.32);
+  --sd-input-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  --sd-btn-sec-bg: #FFFFFF;
+  --sd-btn-sec-border: rgba(15, 23, 42, 0.16);
+  --sd-btn-sec-ink: #1E293B;
+  --sd-btn-sec-hover-bg: #F1F5F9;
+  --sd-btn-sec-hover-border: rgba(15, 23, 42, 0.28);
+  --sd-btn-sec-hover-ink: #0F172A;
+
+  --sd-border: rgba(15, 23, 42, 0.1);
+  --sd-border-strong: rgba(15, 23, 42, 0.2);
+  --sd-divider: rgba(15, 23, 42, 0.1);
+
+  /* WebGL 3D Scene HUD (Light architectural frost — zero backdrop-filter over WebGL) */
+  --sd-hud-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.94) 100%);
+  --sd-hud-border: rgba(15, 23, 42, 0.12);
+  --sd-hud-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --sd-surface-hud: rgba(248, 250, 252, 0.94);
+  --sd-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  /* Core 3D palette tokens */
   --growth-bg: #070B18;
   --growth-bg-secondary: #0A1022;
   --growth-atmosphere: #101A36;
-
   --growth-violet: #8B5CF6;
   --growth-purple: #6D28D9;
   --growth-blue: #3B82F6;
   --growth-cyan: #22D3EE;
-
-  /* WCAG AA calibrated ink tokens on #070B18 / #0C1329 */
   --growth-text-primary: #F8FAFC;
   --growth-text-secondary: #B8C4D8;
   --growth-text-muted: #94A3B8;
+}
 
-  /* Architectural dark surface tokens */
-  --sd-surface-top: rgba(14, 22, 48, 0.88);
-  --sd-surface-bottom: rgba(8, 13, 30, 0.94);
-  --sd-surface-hud: rgba(9, 15, 34, 0.94);
-  --sd-surface-input: rgba(7, 12, 27, 0.96);
+/* Dark Theme (Signature NOORATEAM Deep Slate Obsidian, WCAG AA calibrated) */
+.dark {
+  --noora-canvas: #070B18;
+  --noora-canvas-alt: #0A1022;
+  --noora-surface: #0D152E;
+  --noora-surface-elevated: #172242;
+  --noora-header-bg: rgba(7, 11, 24, 0.94);
+
+  --noora-ink: #F8FAFC;
+  --noora-ink-secondary: #B8C4D8;
+  --noora-ink-muted: #94A3B8;
+
+  --noora-hairline: rgba(255, 255, 255, 0.08);
+  --noora-hairline-strong: rgba(148, 163, 184, 0.24);
+
+  --sd-panel-bg: linear-gradient(180deg, rgba(14, 22, 48, 0.88) 0%, rgba(8, 13, 30, 0.94) 100%);
+  --sd-panel-shadow: 0 22px 52px -28px rgba(2, 6, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sd-card-bg: linear-gradient(180deg, rgba(13, 21, 46, 0.84) 0%, rgba(8, 13, 30, 0.92) 100%);
+  --sd-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sd-card-hover-border: rgba(248, 250, 252, 0.24);
+  --sd-card-hover-shadow: 0 18px 40px -26px rgba(2, 6, 20, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  --sd-input-bg: rgba(7, 12, 27, 0.96);
+  --sd-input-border: rgba(148, 163, 184, 0.2);
+  --sd-input-hover-border: rgba(148, 163, 184, 0.36);
+  --sd-input-shadow: inset 0 1px 2px rgba(2, 6, 20, 0.5);
+
+  --sd-btn-sec-bg: rgba(14, 22, 48, 0.78);
+  --sd-btn-sec-border: rgba(148, 163, 184, 0.2);
+  --sd-btn-sec-ink: #CBD5E1;
+  --sd-btn-sec-hover-bg: rgba(20, 31, 66, 0.92);
+  --sd-btn-sec-hover-border: rgba(148, 163, 184, 0.4);
+  --sd-btn-sec-hover-ink: #F8FAFC;
 
   --sd-border: rgba(148, 163, 184, 0.14);
   --sd-border-strong: rgba(148, 163, 184, 0.24);
+  --sd-divider: rgba(148, 163, 184, 0.12);
+
+  /* WebGL 3D Scene HUD (Dark obsidian — zero backdrop-filter over WebGL) */
+  --sd-hud-bg: linear-gradient(180deg, rgba(13, 21, 48, 0.95) 0%, rgba(9, 15, 34, 0.94) 100%);
+  --sd-hud-border: rgba(148, 163, 184, 0.18);
+  --sd-hud-shadow: 0 18px 44px -22px rgba(2, 6, 20, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sd-surface-hud: rgba(9, 15, 34, 0.94);
   --sd-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+/* Prioritize Plus Jakarta Sans in English mode while preserving Vazirmatn for Persian */
+html[lang="en"] {
+  --noora-font-display: var(--font-latin), var(--font-vazirmatn), system-ui, sans-serif;
+  --noora-font-sans: var(--font-latin), var(--font-vazirmatn), system-ui, sans-serif;
+}
+
 @layer components {
-  /* Primary architectural container (consultation form, fallback container) */
+  /* Primary architectural container (consultation form, deliverables panel) */
   .soft-dark-panel {
     border-radius: 1.5rem;
     border: 1px solid var(--sd-border);
-    background: linear-gradient(180deg, var(--sd-surface-top) 0%, var(--sd-surface-bottom) 100%);
-    box-shadow:
-      0 22px 52px -28px rgba(2, 6, 20, 0.9),
-      var(--sd-sheen);
+    background: var(--sd-panel-bg);
+    box-shadow: var(--sd-panel-shadow);
   }
 
   /* Architectural content card with calm monochrome elevation */
   .soft-dark-card {
     border-radius: 1.5rem;
     border: 1px solid var(--sd-border);
-    background: linear-gradient(180deg, rgba(13, 21, 46, 0.84) 0%, rgba(8, 13, 30, 0.92) 100%);
-    box-shadow: var(--sd-sheen);
+    background: var(--sd-card-bg);
+    box-shadow: var(--sd-card-shadow);
     transition:
       transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 180ms ease,
-      box-shadow 180ms ease;
+      border-color 180ms ease;
   }
 
-  .soft-dark-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(248, 250, 252, 0.24);
-    box-shadow:
-      0 18px 40px -26px rgba(2, 6, 20, 0.92),
-      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  @media (hover: hover) and (pointer: fine) {
+    .soft-dark-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--sd-card-hover-border);
+      box-shadow: var(--sd-card-hover-shadow);
+    }
   }
 
   /* WebGL-safe HUD surface (strictly zero backdrop-filter over canvas) */
   .soft-dark-hud {
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    background: linear-gradient(180deg, rgba(13, 21, 48, 0.95) 0%, var(--sd-surface-hud) 100%);
-    box-shadow:
-      0 18px 44px -22px rgba(2, 6, 20, 0.92),
-      var(--sd-sheen);
+    border: 1px solid var(--sd-hud-border);
+    background: var(--sd-hud-bg);
+    box-shadow: var(--sd-hud-shadow);
+    transition:
+      background 240ms ease,
+      border-color 240ms ease,
+      box-shadow 240ms ease;
   }
 
   /* Unified form controls with accessible hover, focus, and error states */
   .soft-dark-input {
     border-radius: 0.875rem;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background-color: var(--sd-surface-input);
-    box-shadow: inset 0 1px 2px rgba(2, 6, 20, 0.5);
+    border: 1px solid var(--sd-input-border);
+    background-color: var(--sd-input-bg);
+    box-shadow: var(--sd-input-shadow);
     transition:
       border-color 160ms ease,
       box-shadow 160ms ease,
       background-color 160ms ease;
   }
-  .soft-dark-input:hover {
-    border-color: rgba(148, 163, 184, 0.36);
+  @media (hover: hover) and (pointer: fine) {
+    .soft-dark-input:hover {
+      border-color: var(--sd-input-hover-border);
+    }
   }
   .soft-dark-input:focus {
     outline: none;
-    border-color: rgba(167, 139, 250, 0.65);
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+    border-color: rgba(124, 58, 237, 0.65);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
   }
   .soft-dark-input[aria-invalid="true"] {
-    border-color: rgba(251, 113, 133, 0.65);
+    border-color: rgba(225, 29, 72, 0.65);
     box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);
   }
 
@@ -114,17 +219,20 @@
   .btn-primary-noora {
     border-radius: 9999px;
     border: 1px solid rgba(196, 181, 253, 0.32);
-    background-color: #7C3AED;
+    background-color: var(--noora-accent);
     color: #F8FAFC;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    touch-action: manipulation;
     transition:
       transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 150ms ease,
       background-color 150ms ease;
   }
-  .btn-primary-noora:hover {
-    border-color: rgba(221, 214, 254, 0.52);
-    background-color: #6D28D9;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary-noora:hover {
+      border-color: rgba(221, 214, 254, 0.52);
+      background-color: var(--noora-accent-hover);
+    }
   }
   .btn-primary-noora:active {
     transform: scale(0.985);
@@ -133,31 +241,36 @@
   /* Secondary interactive control button (strictly for clickable controls) */
   .btn-secondary-noora {
     border-radius: 9999px;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background: rgba(14, 22, 48, 0.78);
-    color: #CBD5E1;
+    border: 1px solid var(--sd-btn-sec-border);
+    background: var(--sd-btn-sec-bg);
+    color: var(--sd-btn-sec-ink);
+    touch-action: manipulation;
     transition:
       border-color 160ms ease,
       background-color 160ms ease,
       color 160ms ease;
   }
-  .btn-secondary-noora:hover {
-    border-color: rgba(148, 163, 184, 0.4);
-    background: rgba(20, 31, 66, 0.92);
-    color: #F8FAFC;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary-noora:hover {
+      border-color: var(--sd-btn-sec-hover-border);
+      background: var(--sd-btn-sec-hover-bg);
+      color: var(--sd-btn-sec-hover-ink);
+    }
   }
 
   /* Clean neutral hairline divider between major page sections */
   .soft-section-divider {
     height: 1px;
     width: 100%;
-    background-color: rgba(148, 163, 184, 0.12);
+    background-color: var(--sd-divider);
   }
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #070B18;
+  background-color: var(--noora-canvas);
+  color: var(--noora-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
