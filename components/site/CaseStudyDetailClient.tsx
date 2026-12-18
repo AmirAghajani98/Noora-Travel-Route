@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
 import { GROWTH_NODE_MAP } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
@@ -37,6 +37,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
 
   const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
+  const InspectArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
 
   return (
     <main>
@@ -149,29 +150,34 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
                     const node = GROWTH_NODE_MAP[stageId];
                     const nodeCopy = getGrowthNodeCopy(stageId, lang);
                     return (
-                      <li key={stageId}>
+                      <li
+                        key={stageId}
+                        className="flex items-center justify-between gap-4 py-4"
+                      >
                         <Link
                           href={`/services#stage-${node.id}`}
-                          className="flex items-center justify-between gap-4 py-4 transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]"
+                          className="flex min-w-0 items-center gap-3 transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <StageVisualIcon nodeId={node.id} size="sm" />
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="truncate text-sm font-medium text-ink">
-                                {nodeCopy.label}
-                              </span>
-                              <span
-                                dir="ltr"
-                                className="font-mono text-xs tabular-nums text-ink-muted"
-                              >
-                                {node.stageNumber}
-                              </span>
-                            </div>
+                          <StageVisualIcon nodeId={node.id} size="sm" />
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-sm font-medium text-ink">
+                              {nodeCopy.label}
+                            </span>
+                            <span
+                              dir="ltr"
+                              className="font-mono text-xs tabular-nums text-ink-muted"
+                            >
+                              {node.stageNumber}
+                            </span>
                           </div>
-                          <ForwardArrow
-                            className="h-3.5 w-3.5 shrink-0 text-ink-muted"
-                            aria-hidden="true"
-                          />
+                        </Link>
+
+                        <Link
+                          href={`/?stage=${encodeURIComponent(node.id)}#journey`}
+                          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                        >
+                          <span>{detailCopy.inspectIn3D}</span>
+                          <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </li>
                     );

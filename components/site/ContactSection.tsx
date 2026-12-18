@@ -4,12 +4,15 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   X,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   GROWTH_NODE_MAP,
   GROWTH_NODES,
@@ -20,6 +23,11 @@ import {
   useSitePreferences,
   type SiteLang,
 } from '@/components/site/SitePreferencesProvider';
+import {
+  clearDiagnosticHandoff,
+  loadDiagnosticHandoff,
+  type DiagnosticBriefHandoff,
+} from '@/lib/diagnostic-data';
 import { getGrowthNodeCopy, UI_COPY } from '@/lib/i18n';
 
 type FocusPillarId = 'full' | GrowthNodeId;
@@ -28,8 +36,8 @@ interface FormValues {
   name: string;
   email: string;
   company: string;
-  focusPillar: FocusPillarId;
-  message: string;
+  focusPillar: FocusPillarId | null;
+  message: string | null;
 }
 
 type FieldKey = 'name' | 'email' | 'message';
@@ -46,11 +54,41 @@ const INITIAL_VALUES: FormValues = {
   name: '',
   email: '',
   company: '',
-  focusPillar: 'full',
-  message: '',
+  focusPillar: null,
+  message: null,
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const handoffListeners = new Set<() => void>();
+let cachedHandoffRaw: string | null | undefined;
+let cachedHandoffObj: DiagnosticBriefHandoff | null = null;
+
+function notifyHandoffListeners() {
+  cachedHandoffRaw = undefined;
+  handoffListeners.forEach((fn) => fn());
+}
+
+function subscribeHandoff(listener: () => void) {
+  handoffListeners.add(listener);
+  return () => {
+    handoffListeners.delete(listener);
+  };
+}
+
+function getHandoffSnapshot(): DiagnosticBriefHandoff | null {
+  try {
+    const raw = window.sessionStorage.getItem('noorateam:diagnostic-handoff');
+    if (raw === cachedHandoffRaw) return cachedHandoffObj;
+    cachedHandoffRaw = raw;
+    cachedHandoffObj = loadDiagnosticHandoff();
+    return cachedHandoffObj;
+  } catch {
+    return null;
+  }
+}
+
+const getServerHandoff = (): DiagnosticBriefHandoff | null => null;
 
 function validateFieldCode(field: FieldKey, rawValue: string): FieldErrorCode | undefined {
   const value = rawValue.trim();
@@ -88,10 +126,6 @@ function getErrorText(code: FieldErrorCode | undefined, lang: SiteLang): string 
   }
 }
 
-/**
- * Normalizes any incoming topic string (canonical nodeId, 'full', Persian label, or English label)
- * into a stable language-independent FocusPillarId.
- */
 function resolvePillarId(raw?: string): FocusPillarId | undefined {
   if (!raw) return undefined;
   const normalized = raw.trim();
@@ -139,19 +173,36 @@ export default function ContactSection({
   const ActionArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const validInitialPillar = resolvePillarId(initialTopic);
+  const handoff = useSyncExternalStore(
+    subscribeHandoff,
+    getHandoffSnapshot,
+    getServerHandoff,
+  );
 
-  const [values, setValues] = useState<FormValues>(() => ({
-    ...INITIAL_VALUES,
-    focusPillar: validInitialPillar ?? INITIAL_VALUES.focusPillar,
-  }));
+  const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [preselectedNotice, setPreselectedNotice] = useState<FocusPillarId | null>(
     validInitialPillar ?? null,
   );
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedRefCode, setSubmittedRefCode] = useState<string | null>(null);
+  const [submittedSnapshot, setSubmittedSnapshot] = useState<{
+    name: string;
+    email: string;
+    company: string;
+    focusPillar: FocusPillarId;
+    message: string;
+    readiness?: number;
+  } | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
+
   const prefersReduced = useReducedMotion();
   const shouldAnimateEntrance = !embedded && !prefersReduced;
+
+  const effectivePillar: FocusPillarId =
+    values.focusPillar ?? validInitialPillar ?? handoff?.primaryStageId ?? 'full';
+  const effectiveMessage: string =
+    values.message !== null ? values.message : (handoff?.generatedSummary ?? '');
 
   // Listen for stage consultation events dispatched by the 3D Journey or Services cards
   useEffect(() => {
@@ -160,7 +211,8 @@ export default function ContactSection({
       const resolved = resolvePillarId(custom.detail?.focusPillar);
       if (!resolved) return;
 
-      setSubmitted(false);
+      setSubmittedRefCode(null);
+      setSubmittedSnapshot(null);
       setValues((prev) => ({ ...prev, focusPillar: resolved }));
       setPreselectedNotice(resolved);
     };
@@ -182,8 +234,17 @@ export default function ContactSection({
 
   const handleFieldBlur = (field: FieldKey) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    const nextErr = validateFieldCode(field, values[field]);
+    const rawVal = field === 'message' ? effectiveMessage : values[field];
+    const nextErr = validateFieldCode(field, rawVal);
     setErrors((prev) => ({ ...prev, [field]: nextErr }));
+  };
+
+  const handleClearHandoff = () => {
+    clearDiagnosticHandoff();
+    notifyHandoffListeners();
+    if (values.message === null) {
+      setValues((prev) => ({ ...prev, message: '' }));
+    }
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -192,7 +253,7 @@ export default function ContactSection({
     const nextErrors: FieldErrors = {
       name: validateFieldCode('name', values.name),
       email: validateFieldCode('email', values.email),
-      message: validateFieldCode('message', values.message),
+      message: validateFieldCode('message', effectiveMessage),
     };
 
     setTouched({ name: true, email: true, message: true });
@@ -209,12 +270,51 @@ export default function ContactSection({
       return;
     }
 
-    setSubmitted(true);
+    const randomChunk = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const timeChunk = (Date.now() % 46656).toString(36).toUpperCase().padStart(3, '0');
+    const refCode = `NT-${randomChunk}-${timeChunk}`;
+
+    setSubmittedSnapshot({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      company: values.company.trim(),
+      focusPillar: effectivePillar,
+      message: effectiveMessage.trim(),
+      readiness: handoff?.overallReadiness,
+    });
+    setSubmittedRefCode(refCode);
+    setCopiedReceipt(false);
+  };
+
+  const handleCopyReceipt = async () => {
+    if (!submittedSnapshot || !submittedRefCode) return;
+    const summaryText = [
+      `Reference: ${submittedRefCode}`,
+      `Name: ${submittedSnapshot.name}`,
+      `Email: ${submittedSnapshot.email}`,
+      submittedSnapshot.company ? `Organization: ${submittedSnapshot.company}` : null,
+      `Priority Station: ${getPillarDisplayLabel(submittedSnapshot.focusPillar, lang)}`,
+      submittedSnapshot.readiness !== undefined
+        ? `Diagnostic Readiness: ${submittedSnapshot.readiness}%`
+        : null,
+      `Brief:\n${submittedSnapshot.message}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedReceipt(true);
+      window.setTimeout(() => setCopiedReceipt(false), 2200);
+    } catch {
+      // Ignore clipboard failures
+    }
   };
 
   const nameErrorText = getErrorText(errors.name, lang);
   const emailErrorText = getErrorText(errors.email, lang);
   const messageErrorText = getErrorText(errors.message, lang);
+  const isSubmitted = Boolean(submittedRefCode && submittedSnapshot);
 
   return (
     <section
@@ -305,6 +405,20 @@ export default function ContactSection({
                 </dd>
               </div>
             </dl>
+
+            {/* Quiet invitation to run the 7-stage diagnostic if user hasn't yet */}
+            {!handoff && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-canvas-alt px-4 py-3.5 text-xs">
+                <span className="text-ink-secondary">{copy.diagnosticInviteText}</span>
+                <Link
+                  href="/diagnostic"
+                  className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors hover:text-accent whitespace-nowrap"
+                >
+                  <span>{copy.diagnosticInviteCta}</span>
+                  <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </m.div>
 
           {/* Consultation Form Container */}
@@ -320,7 +434,7 @@ export default function ContactSection({
           >
             <div className="soft-dark-panel p-6 sm:p-8">
               <AnimatePresence mode="wait" initial={false}>
-                {submitted ? (
+                {isSubmitted && submittedSnapshot && submittedRefCode ? (
                   <m.div
                     key="submitted"
                     initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
@@ -331,13 +445,24 @@ export default function ContactSection({
                         ? { duration: 0 }
                         : { duration: 0.2, ease: EDITORIAL_EASE }
                     }
-                    className="py-6"
+                    className="py-4"
                     role="status"
                     aria-live="polite"
                   >
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-hairline-strong bg-canvas-alt text-ink">
-                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-hairline-strong bg-canvas-alt text-ink">
+                        <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div className="text-xs text-ink-muted">
+                        <span>{copy.referenceCodeLabel}</span>{' '}
+                        <span
+                          dir="ltr"
+                          className="font-mono font-semibold tabular-nums text-ink"
+                        >
+                          {submittedRefCode}
+                        </span>
+                      </div>
+                    </div>
 
                     <h3 className="mt-5 font-display text-xl font-semibold text-ink">
                       {copy.submittedTitle}
@@ -345,31 +470,61 @@ export default function ContactSection({
 
                     <p className="mt-2.5 max-w-lg text-sm leading-7 text-ink-secondary">
                       {copy.submittedThanks}{' '}
-                      <span className="font-medium text-ink">{values.name}</span>.{' '}
+                      <span className="font-medium text-ink">{submittedSnapshot.name}</span>.{' '}
                       {copy.submittedReceived}{' '}
                       <span className="font-medium text-ink">
-                        {getPillarDisplayLabel(values.focusPillar, lang)}
+                        {getPillarDisplayLabel(submittedSnapshot.focusPillar, lang)}
                       </span>{' '}
                       {copy.submittedReceivedAfter}{' '}
                       <span dir="ltr" className="font-mono text-xs text-ink">
-                        {values.email}
+                        {submittedSnapshot.email}
                       </span>{' '}
                       {copy.submittedFollowup}
                     </p>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setValues(INITIAL_VALUES);
-                        setErrors({});
-                        setTouched({});
-                        setPreselectedNotice(null);
-                        setSubmitted(false);
-                      }}
-                      className="btn-secondary-noora mt-6 inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
-                    >
-                      {copy.sendAnother}
-                    </button>
+                    {submittedSnapshot.readiness !== undefined && (
+                      <div className="mt-5 rounded-xl border border-hairline bg-canvas-alt px-4 py-3 text-xs text-ink-secondary">
+                        <span>{copy.diagnosticAttachedLabel}</span>
+                        <span className="mx-2 text-ink-muted/40" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono font-medium tabular-nums text-ink">
+                          {copy.diagnosticReadinessPrefix} {submittedSnapshot.readiness}%
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleCopyReceipt}
+                        className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium cursor-pointer whitespace-nowrap"
+                      >
+                        {copiedReceipt ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {copiedReceipt ? copy.copiedReceiptBtn : copy.copyReceiptBtn}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setValues(INITIAL_VALUES);
+                          setErrors({});
+                          setTouched({});
+                          setPreselectedNotice(null);
+                          setSubmittedRefCode(null);
+                          setSubmittedSnapshot(null);
+                        }}
+                        className="btn-secondary-noora inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer whitespace-nowrap"
+                      >
+                        {copy.sendAnother}
+                      </button>
+                    </div>
                   </m.div>
                 ) : (
                   <m.form
@@ -386,6 +541,43 @@ export default function ContactSection({
                     noValidate
                     className="space-y-5"
                   >
+                    {/* Diagnostic Brief Handoff Banner */}
+                    <AnimatePresence initial={false}>
+                      {handoff && (
+                        <m.div
+                          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { duration: 0.18, ease: EDITORIAL_EASE }
+                          }
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent/[0.07] px-3.5 py-2.5 text-xs text-ink-secondary dark:bg-accent/[0.12]"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-ink">
+                              {copy.diagnosticAttachedLabel}
+                            </span>
+                            <span className="text-ink-muted/40" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-mono tabular-nums text-ink">
+                              {copy.diagnosticReadinessPrefix} {handoff.overallReadiness}%
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleClearHandoff}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink cursor-pointer whitespace-nowrap"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.diagnosticClearBtn}</span>
+                          </button>
+                        </m.div>
+                      )}
+                    </AnimatePresence>
+
                     {/* Contextual stage pre-selection notice */}
                     <AnimatePresence initial={false}>
                       {preselectedNotice && (
@@ -518,7 +710,7 @@ export default function ContactSection({
                           <select
                             id="contact-pillar"
                             name="focusPillar"
-                            value={values.focusPillar}
+                            value={effectivePillar}
                             onChange={(e) =>
                               handleFieldChange('focusPillar', e.target.value as FocusPillarId)
                             }
@@ -549,11 +741,11 @@ export default function ContactSection({
                       <textarea
                         id="contact-message"
                         name="message"
-                        rows={4}
+                        rows={handoff ? 6 : 4}
                         required
                         aria-invalid={Boolean(messageErrorText)}
                         aria-describedby={messageErrorText ? 'contact-message-error' : undefined}
-                        value={values.message}
+                        value={effectiveMessage}
                         onChange={(e) => handleFieldChange('message', e.target.value)}
                         onBlur={() => handleFieldBlur('message')}
                         placeholder={copy.messagePlaceholder}

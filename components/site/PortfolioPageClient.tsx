@@ -67,13 +67,21 @@ export default function PortfolioPageClient() {
               {pageCopy.ctaDesc}
             </p>
           </div>
-          <Link
-            href="/contact"
-            className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0"
-          >
-            <span>{pageCopy.ctaBtn}</span>
-            <ActionArrow className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/diagnostic"
+              className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            >
+              <span>{pageCopy.diagnosticBtn}</span>
+              <ActionArrow className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/contact"
+              className="btn-secondary-noora inline-flex min-h-11 items-center px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+            >
+              {pageCopy.ctaBtn}
+            </Link>
+          </div>
         </MotionReveal>
       </section>
     </main>

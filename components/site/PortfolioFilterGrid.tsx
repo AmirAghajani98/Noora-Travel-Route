@@ -186,9 +186,12 @@ export default function PortfolioFilterGrid() {
                     <span>{copy.stationsLabel}</span>
                     {study.linkedStages.map((stageId, idx) => (
                       <span key={stageId} className="inline-flex items-center gap-1.5">
-                        <span className="text-ink-secondary">
+                        <Link
+                          href={`/?stage=${encodeURIComponent(stageId)}#journey`}
+                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]"
+                        >
                           {getGrowthNodeCopy(stageId, lang).label}
-                        </span>
+                        </Link>
                         {idx < study.linkedStages.length - 1 && (
                           <span className="text-ink-muted/40" aria-hidden="true">
                             ·

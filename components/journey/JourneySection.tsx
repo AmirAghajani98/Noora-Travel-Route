@@ -240,6 +240,48 @@ export default function JourneySection() {
     return () => window.removeEventListener('noorateam:jump-stage', handleJumpEvent);
   }, [travelToProgress]);
 
+  // Deep-link to a specific 3D stage when arriving via /?stage=<nodeId>#journey
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const stageParam = params.get('stage');
+    if (!stageParam) return;
+
+    const targetProgress =
+      stageParam === 'ecosystem'
+        ? 0.865
+        : stageParam in JOURNEY_LANDMARK_MAP
+          ? JOURNEY_LANDMARK_MAP[stageParam as GrowthNodeId].focusProgress
+          : null;
+
+    if (targetProgress === null) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      progressRef.current = targetProgress;
+      controllerRef.current?.setProgress(targetProgress);
+
+      if (reducedMotion) {
+        setUiState({
+          stage: getActiveJourneyStage(targetProgress),
+          progressPercent: Math.round(targetProgress * 100),
+        });
+        return;
+      }
+
+      const track = trackRef.current;
+      if (!track) return;
+      const trackTop = track.getBoundingClientRect().top + window.scrollY;
+      const scrollableDistance = Math.max(1, track.offsetHeight - window.innerHeight);
+      const targetScrollY = trackTop + targetProgress * scrollableDistance;
+
+      window.scrollTo({
+        top: targetScrollY,
+        behavior: 'smooth',
+      });
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [reducedMotion]);
+
   const handleNodeSelect = useCallback(
     (nodeId: GrowthNodeId) => {
       const lm = JOURNEY_LANDMARK_MAP[nodeId];

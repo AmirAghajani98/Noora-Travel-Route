@@ -18,6 +18,7 @@ export default function SiteFooter({ topHref = '#top' }: SiteFooterProps) {
     { href: '/', label: navCopy.home },
     { href: '/services', label: navCopy.services },
     { href: '/portfolio', label: navCopy.portfolio },
+    { href: '/diagnostic', label: navCopy.diagnostic },
     { href: '/about', label: navCopy.about },
     { href: '/contact', label: navCopy.contact },
   ] as const;

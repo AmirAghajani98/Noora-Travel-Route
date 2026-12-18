@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
 import { GROWTH_NODES } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
@@ -30,6 +30,7 @@ export default function ServicesPageClient() {
   const engagementSteps = getLocalizedEngagementSteps(lang);
   const servicesFaq = getLocalizedServicesFaq(lang);
   const ActionArrow = isRtl ? ArrowLeft : ArrowRight;
+  const InspectArrow = isRtl ? ArrowUpLeft : ArrowUpRight;
 
   return (
     <div className="min-h-screen bg-canvas text-ink transition-colors duration-200">
@@ -48,14 +49,14 @@ export default function ServicesPageClient() {
           aside={
             <div className="flex flex-wrap items-center gap-3 lg:justify-end">
               <Link
-                href="/contact"
+                href="/diagnostic"
                 className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 <span>{copy.ctaPrimary}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
-                href="/portfolio"
+                href="/contact"
                 className="btn-secondary-noora inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
               >
                 {copy.ctaSecondary}
@@ -194,7 +195,7 @@ export default function ServicesPageClient() {
                         ))}
                       </ul>
 
-                      <div className="mt-6">
+                      <div className="mt-6 flex flex-wrap items-center gap-5">
                         <Link
                           href={`/contact?topic=${encodeURIComponent(node.id)}`}
                           className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
@@ -205,6 +206,14 @@ export default function ServicesPageClient() {
                               : `${copy.requestStagePrefix} ${nodeCopy.label}`}
                           </span>
                           <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+
+                        <Link
+                          href={`/?stage=${encodeURIComponent(node.id)}#journey`}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                        >
+                          <span>{copy.inspectIn3D}</span>
+                          <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
