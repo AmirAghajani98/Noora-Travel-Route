@@ -1,6 +1,6 @@
 'use client';
 
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
+import { domMax, LazyMotion, MotionConfig } from 'motion/react';
 
 interface MotionProviderProps {
   children: React.ReactNode;
@@ -8,7 +8,7 @@ interface MotionProviderProps {
 
 export default function MotionProvider({ children }: MotionProviderProps) {
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={domMax}>
       <MotionConfig
         reducedMotion="user"
         transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}

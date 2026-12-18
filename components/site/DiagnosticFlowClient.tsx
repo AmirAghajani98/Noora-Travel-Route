@@ -12,11 +12,11 @@ import {
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
 import CaseStudyMedia from '@/components/site/CaseStudyMedia';
-import { EDITORIAL_EASE, MotionReveal } from '@/components/site/MotionReveal';
+import { MotionReveal } from '@/components/site/MotionReveal';
 import SiteFooter from '@/components/site/SiteFooter';
 import SiteHeader from '@/components/site/SiteHeader';
 import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
@@ -24,11 +24,47 @@ import SubpageHeader from '@/components/site/SubpageHeader';
 import {
   clearDiagnosticHandoff,
   evaluateDiagnostic,
+  formatSignedDelta,
   getDiagnosticQuestions,
+  getIndustryBenchmarks,
   saveDiagnosticHandoff,
+  type BenchmarkStandingKind,
   type DiagnosticScore,
+  type IndustryBenchmarkId,
 } from '@/lib/diagnostic-data';
 import { getGrowthNodeCopy, UI_COPY } from '@/lib/i18n';
+
+const STEP_SPRING = {
+  type: 'spring' as const,
+  stiffness: 360,
+  damping: 34,
+  mass: 0.9,
+};
+
+const TRACK_SPRING = {
+  type: 'spring' as const,
+  stiffness: 280,
+  damping: 30,
+  mass: 0.85,
+};
+
+const INDICATOR_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+};
+
+const OPTION_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 32,
+};
+
+function getDeltaToneClass(kind: BenchmarkStandingKind): string {
+  if (kind === 'above') return 'text-emerald-700 dark:text-emerald-300';
+  if (kind === 'below') return 'text-rose-600 dark:text-rose-300';
+  return 'text-ink-secondary';
+}
 
 export default function DiagnosticFlowClient() {
   const { lang, isRtl } = useSitePreferences();
@@ -38,21 +74,27 @@ export default function DiagnosticFlowClient() {
   const isEn = lang === 'en';
 
   const questions = useMemo(() => getDiagnosticQuestions(lang), [lang]);
+  const benchmarkProfiles = useMemo(() => getIndustryBenchmarks(lang), [lang]);
+
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Partial<Record<GrowthNodeId, DiagnosticScore>>>({});
   const [showResults, setShowResults] = useState(false);
+  const [benchmarkProfileId, setBenchmarkProfileId] = useState<IndustryBenchmarkId>('all');
   const [copiedBrief, setCopiedBrief] = useState(false);
 
   const currentQuestion = questions[stepIndex];
   const currentAnswer = answers[currentQuestion.nodeId];
   const answeredCount = questions.filter((q) => answers[q.nodeId] !== undefined).length;
   const allAnswered = answeredCount === questions.length;
+  const progressRatio = answeredCount / questions.length;
+  const needlePercent = ((stepIndex + 0.5) / questions.length) * 100;
 
   const evaluation = useMemo(() => {
     if (!showResults) return null;
-    return evaluateDiagnostic(answers, lang);
-  }, [showResults, answers, lang]);
+    return evaluateDiagnostic(answers, lang, benchmarkProfileId);
+  }, [showResults, answers, lang, benchmarkProfileId]);
 
   const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
@@ -63,26 +105,40 @@ export default function DiagnosticFlowClient() {
       isEn
         ? {
             kicker: 'Growth Diagnostic',
-            kickerSub: '7-Stage Maturity & Roadmap Engine',
+            kickerSub: '7-Stage Maturity & Benchmark Engine',
             title: 'Pinpoint your primary growth constraint in two minutes.',
             description:
-              'Evaluate all seven NOORATEAM pillars—from foundation and brand presence to conversion and intelligence—to generate a phased execution roadmap.',
+              'Evaluate all seven NOORATEAM pillars—from foundation and brand presence to conversion and intelligence—then benchmark your scores against industry peer profiles.',
             breadcrumb: 'Growth Diagnostic',
             stepIndicator: 'Station',
             ofTotal: 'of 07',
             answeredSummary: 'completed',
+            keyboardHint: 'Keys 1–4 select · ← → move',
             prevStep: 'Previous Station',
             nextStep: 'Continue to Next Station',
-            generateRoadmap: 'Generate Growth Roadmap',
+            generateRoadmap: 'Generate Benchmark Roadmap',
             selectHint: 'Select the description that best reflects your organization today.',
-            tierPrefix: 'Maturity',
             overallReadiness: 'Overall System Readiness',
+            benchmarkSwitcherLabel: 'Industry Peer Benchmark',
+            vsPeerMedian: 'vs Peer Median',
+            peerMedianShort: 'Peer Median',
+            topQuartileShort: 'Top 25%',
+            gapToTop: 'Gap to Top 25%',
+            pillarsAtOrAbove: 'At or Above Peer',
             primaryConstraintLabel: 'Primary Bottleneck',
             secondaryFocusLabel: 'Secondary Priority',
             strongestPillarLabel: 'Strongest Pillar',
-            breakdownHeading: 'Seven-Pillar Diagnostic Breakdown',
+            breakdownHeading: 'Comparative Seven-Pillar Breakdown',
             breakdownSub:
-              'Each station score reflects your structural readiness today. Inspect any priority pillar directly inside the 3D Journey.',
+              'Each bar compares your current readiness against the selected industry peer median and top-quartile baseline. Switch profiles above to test different cohorts.',
+            legendScore: 'Your Score',
+            legendMedian: 'Peer Median',
+            legendTop: 'Top 25% Baseline',
+            colScore: 'Score',
+            colDelta: 'vs Peer',
+            colTop: 'Top 25%',
+            benchmarkDisclaimer:
+              'Note: Industry peer medians and top-quartile targets are illustrative NOORATEAM reference baselines calibrated on the 25–100% maturity scale, not live external survey feeds.',
             inspectIn3D: 'Inspect in 3D',
             roadmapHeading: 'Prioritized Execution Roadmap',
             roadmapSub:
@@ -98,30 +154,47 @@ export default function DiagnosticFlowClient() {
             copiedBrief: 'Summary Copied',
             retake: 'Retake Assessment',
             handoffNote:
-              'Continuing transfers your readiness score and bottleneck summary directly into the consultation brief.',
+              'Continuing transfers your readiness score, industry benchmark gaps, and bottleneck summary directly into the consultation brief.',
+            tooltipNotStarted: 'Locked until prior step',
+            tooltipCurrent: 'Current station',
+            tooltipReady: 'Ready to answer',
           }
         : {
             kicker: 'عیب‌یابی رشد کسب‌وکار',
-            kickerSub: 'ارزیابی بلوغ هفت‌مرحله‌ای و نقشهٔ راه',
+            kickerSub: 'ارزیابی بلوغ هفت‌مرحله‌ای و مقایسه با صنعت',
             title: 'گلوگاه اصلی مسیر رشد سازمان خود را در دو دقیقه مشخص کنید.',
             description:
-              'وضعیت فعلی سازمان را در هر هفت رکن نوراتیم—از زیرساخت و حضور برند تا تبدیل و هوشمندی—ارزیابی کنید و نقشهٔ راه مرحله‌ای اختصاصی دریافت کنید.',
+              'وضعیت فعلی سازمان را در هر هفت رکن نوراتیم ارزیابی کنید، امتیاز خود را با الگوی مرجع هم‌تایان صنعت مقایسه کنید و نقشهٔ راه اجرایی اختصاصی دریافت کنید.',
             breadcrumb: 'عیب‌یابی رشد',
             stepIndicator: 'ایستگاه',
             ofTotal: 'از ۰۷',
             answeredSummary: 'ایستگاه پاسخ‌داده‌شده',
+            keyboardHint: 'کلیدهای ۱ تا ۴ انتخاب · فلش‌ها جابه‌جایی',
             prevStep: 'ایستگاه قبلی',
             nextStep: 'ادامه به ایستگاه بعدی',
-            generateRoadmap: 'دریافت نقشهٔ راه رشد',
+            generateRoadmap: 'دریافت گزارش مقایسه‌ای و نقشهٔ راه',
             selectHint: 'گزینه‌ای را انتخاب کنید که وضعیت واقعی امروز سازمان شما را دقیق‌تر توصیف می‌کند.',
-            tierPrefix: 'سطح بلوغ',
             overallReadiness: 'آمادگی کل سیستم رشد',
+            benchmarkSwitcherLabel: 'مقایسه با پروفایل هم‌تایان صنعت',
+            vsPeerMedian: 'نسبت به میانگین صنعت',
+            peerMedianShort: 'میانگین صنعت',
+            topQuartileShort: '۲۵٪ برتر',
+            gapToTop: 'فاصله تا ۲۵٪ برتر',
+            pillarsAtOrAbove: 'ارکان هم‌سطح یا برتر',
             primaryConstraintLabel: 'اولویت اول (گلوگاه اصلی)',
             secondaryFocusLabel: 'اولویت دوم',
             strongestPillarLabel: 'پایدارترین رکن فعلی',
-            breakdownHeading: 'تحلیل وضعیت در هفت ایستگاه رشد',
+            breakdownHeading: 'مقایسهٔ وضعیت هفت ایستگاه با مرجع صنعت',
             breakdownSub:
-              'امتیاز هر ایستگاه نشان‌دهندهٔ آمادگی ساختاری امروز است. هر رکن را می‌توانید مستقیم در مسیر سه‌بعدی مشاهده کنید.',
+              'هر نوار امتیاز فعلی شما را در برابر میانگین هم‌تایان و خط مرجع ۲۵٪ برتر نشان می‌دهد. با تغییر صنعت در بالا، مقایسه زنده به‌روزرسانی می‌شود.',
+            legendScore: 'امتیاز شما',
+            legendMedian: 'میانگین صنعت',
+            legendTop: 'مرجع ۲۵٪ برتر',
+            colScore: 'امتیاز',
+            colDelta: 'تفاوت با میانگین',
+            colTop: '۲۵٪ برتر',
+            benchmarkDisclaimer:
+              'یادداشت: مقادیر میانگین صنعت و خط ۲۵٪ برتر، الگوهای مرجع نمایشی نوراتیم در مقیاس ۲۵ تا ۱۰۰ درصد هستند و دادهٔ زندهٔ نظرسنجی خارجی محسوب نمی‌شوند.',
             inspectIn3D: 'مشاهده در مسیر سه‌بعدی',
             roadmapHeading: 'نقشهٔ راه اجرایی اولویت‌بندی‌شده',
             roadmapSub:
@@ -137,42 +210,141 @@ export default function DiagnosticFlowClient() {
             copiedBrief: 'خلاصه کپی شد',
             retake: 'ارزیابی مجدد',
             handoffNote:
-              'با ادامه، امتیاز آمادگی و خلاصهٔ گلوگاه‌ها به‌صورت خودکار وارد فرم مشاوره می‌شود.',
+              'با ادامه، امتیاز آمادگی، شکاف نسبت به مرجع صنعت و خلاصهٔ گلوگاه‌ها به‌صورت خودکار وارد فرم مشاوره می‌شود.',
+            tooltipNotStarted: 'پس از تکمیل مرحلهٔ قبل',
+            tooltipCurrent: 'ایستگاه فعلی',
+            tooltipReady: 'آمادهٔ پاسخ‌گویی',
           },
     [isEn],
   );
 
-  const handleSelectOption = (score: DiagnosticScore) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [currentQuestion.nodeId]: score,
-    }));
-  };
+  const handleSelectOption = useCallback(
+    (score: DiagnosticScore) => {
+      setAnswers((prev) => ({
+        ...prev,
+        [currentQuestion.nodeId]: score,
+      }));
+    },
+    [currentQuestion.nodeId],
+  );
 
-  const handleStepSelect = (targetIndex: number) => {
-    if (targetIndex === stepIndex) return;
-    setDirection(targetIndex > stepIndex ? 1 : -1);
-    setStepIndex(targetIndex);
-  };
+  const handleStepSelect = useCallback(
+    (targetIndex: number) => {
+      if (targetIndex === stepIndex || targetIndex < 0 || targetIndex >= questions.length) {
+        return;
+      }
+      setDirection(targetIndex > stepIndex ? 1 : -1);
+      setStepIndex(targetIndex);
+    },
+    [stepIndex, questions.length],
+  );
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (stepIndex < questions.length - 1) {
+      if (currentAnswer === undefined) return;
       setDirection(1);
       setStepIndex((prev) => prev + 1);
       return;
     }
     if (allAnswered) {
-      const result = evaluateDiagnostic(answers, lang);
+      const result = evaluateDiagnostic(answers, lang, benchmarkProfileId);
       saveDiagnosticHandoff(result);
       setShowResults(true);
       window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
     }
-  };
+  }, [
+    stepIndex,
+    questions.length,
+    currentAnswer,
+    allAnswered,
+    answers,
+    lang,
+    benchmarkProfileId,
+    prefersReduced,
+  ]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     if (stepIndex > 0) {
       setDirection(-1);
       setStepIndex((prev) => prev - 1);
+    }
+  }, [stepIndex]);
+
+  // Keyboard shortcuts while actively taking the quiz
+  useEffect(() => {
+    if (showResults) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+
+      if (event.key === '1' || event.key === '2' || event.key === '3' || event.key === '4') {
+        handleSelectOption(Number(event.key) as DiagnosticScore);
+        return;
+      }
+
+      const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+      const backKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+      if (event.key === forwardKey) {
+        if (stepIndex < questions.length - 1) {
+          const nextIdx = stepIndex + 1;
+          const canAdvance =
+            answers[questions[nextIdx].nodeId] !== undefined ||
+            currentAnswer !== undefined ||
+            nextIdx === answeredCount;
+          if (canAdvance) {
+            event.preventDefault();
+            handleStepSelect(nextIdx);
+          }
+        }
+        return;
+      }
+
+      if (event.key === backKey && stepIndex > 0) {
+        event.preventDefault();
+        handlePrev();
+        return;
+      }
+
+      if (
+        event.key === 'Enter' &&
+        tag !== 'BUTTON' &&
+        tag !== 'A'
+      ) {
+        if (stepIndex < questions.length - 1 ? currentAnswer !== undefined : allAnswered) {
+          event.preventDefault();
+          handleNext();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    showResults,
+    isRtl,
+    stepIndex,
+    questions,
+    answers,
+    answeredCount,
+    currentAnswer,
+    allAnswered,
+    handleSelectOption,
+    handleStepSelect,
+    handlePrev,
+    handleNext,
+  ]);
+
+  const handleSelectBenchmark = (nextId: IndustryBenchmarkId) => {
+    setBenchmarkProfileId(nextId);
+    if (showResults) {
+      const updated = evaluateDiagnostic(answers, lang, nextId);
+      saveDiagnosticHandoff(updated);
     }
   };
 
@@ -200,14 +372,32 @@ export default function DiagnosticFlowClient() {
     setAnswers({});
     setStepIndex(0);
     setDirection(-1);
+    setHoveredStep(null);
     setCopiedBrief(false);
     setShowResults(false);
     window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
   };
 
   const dirSign = isRtl ? -1 : 1;
-  const enterX = prefersReduced ? 0 : direction * dirSign * 18;
-  const exitX = prefersReduced ? 0 : direction * dirSign * -14;
+  const slideOffset = prefersReduced ? 0 : 28;
+  const slideVariants = {
+    enter: (dir: 1 | -1) => ({
+      opacity: prefersReduced ? 1 : 0,
+      x: dir * dirSign * slideOffset,
+      scale: prefersReduced ? 1 : 0.992,
+    }),
+    center: {
+      opacity: 1,
+      x: 0,
+      scale: 1,
+    },
+    exit: (dir: 1 | -1) => ({
+      opacity: prefersReduced ? 0 : 0,
+      x: dir * dirSign * -slideOffset * 0.85,
+      scale: prefersReduced ? 1 : 0.992,
+    }),
+  };
+
   const currentStageCopy = getGrowthNodeCopy(currentQuestion.nodeId, lang);
 
   return (
@@ -239,10 +429,13 @@ export default function DiagnosticFlowClient() {
               </div>
               <div>
                 <dt className="text-xs text-ink-muted">
-                  {isEn ? 'Estimated Time' : 'زمان تکمیل'}
+                  {isEn ? 'Peer Profiles' : 'پروفایل‌های صنعت'}
                 </dt>
-                <dd className="mt-1.5 font-display text-xl font-semibold tabular-nums text-ink">
-                  {isEn ? '~2 Min' : '۲ دقیقه'}
+                <dd
+                  dir="ltr"
+                  className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink text-start"
+                >
+                  0{benchmarkProfiles.length}
                 </dd>
               </div>
             </dl>
@@ -251,569 +444,1003 @@ export default function DiagnosticFlowClient() {
 
         <section className="bg-canvas py-12 transition-colors duration-200 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-            {!showResults ? (
-              <div className="mx-auto max-w-4xl">
-                {/* 7-Stage Stepper Header */}
-                <div className="flex flex-col gap-4 border-b border-hairline pb-6 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2 text-xs text-ink-muted tabular-nums">
-                    <span className="font-medium text-ink">
-                      {copy.stepIndicator} {currentQuestion.stageNumber}
-                    </span>
-                    <span>{copy.ofTotal}</span>
-                    <span className="text-ink-muted/40" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>
-                      {answeredCount} / 07 {copy.answeredSummary}
-                    </span>
-                  </div>
-
-                  <nav
-                    aria-label={isEn ? 'Diagnostic stages' : 'مراحل ارزیابی'}
-                    className="flex flex-wrap items-center gap-1.5"
-                  >
-                    {questions.map((q, idx) => {
-                      const isCurrent = idx === stepIndex;
-                      const isCompleted = answers[q.nodeId] !== undefined;
-                      const label = getGrowthNodeCopy(q.nodeId, lang).label;
-                      const canJump = isCompleted || idx <= stepIndex || idx === answeredCount;
-                      return (
-                        <button
-                          key={q.nodeId}
-                          type="button"
-                          disabled={!canJump}
-                          onClick={() => handleStepSelect(idx)}
-                          aria-current={isCurrent ? 'step' : undefined}
-                          title={`${q.stageNumber} · ${label}`}
-                          className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 font-mono text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation ${
-                            isCurrent
-                              ? 'border-accent bg-accent text-[#F8FAFC] cursor-pointer'
-                              : isCompleted
-                                ? 'border-hairline-strong bg-surface text-ink hover:border-ink/40 cursor-pointer'
-                                : canJump
-                                  ? 'border-hairline bg-canvas-alt text-ink-secondary hover:text-ink cursor-pointer'
-                                  : 'border-hairline bg-transparent text-ink-muted/45 cursor-not-allowed'
-                          }`}
-                        >
-                          {q.stageNumber}
-                        </button>
-                      );
-                    })}
-                  </nav>
-                </div>
-
-                {/* Single Calm Question Panel */}
-                <div className="soft-dark-panel mt-8 p-6 sm:p-10">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <m.div
-                      key={`${currentQuestion.nodeId}-${lang}`}
-                      initial={prefersReduced ? { opacity: 1, x: 0 } : { opacity: 0, x: enterX }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: exitX }}
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.22, ease: EDITORIAL_EASE }
-                      }
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-3.5">
-                          <StageVisualIcon nodeId={currentQuestion.nodeId} size="md" />
-                          <div>
-                            <div className="flex items-center gap-2 text-xs text-ink-muted">
-                              <span dir="ltr" className="font-mono font-medium tabular-nums">
-                                {currentQuestion.stageNumber} / 07
-                              </span>
-                              <span className="text-ink-muted/40" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="font-semibold text-ink">
-                                {currentStageCopy.label}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-ink-muted">
-                              {currentQuestion.contextHint}
-                            </p>
-                          </div>
-                        </div>
-
-                        <Link
-                          href={`/?stage=${encodeURIComponent(currentQuestion.nodeId)}#journey`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink whitespace-nowrap"
-                        >
-                          <span>{copy.inspectIn3D}</span>
-                          <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-
-                      <h2 className="mt-7 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [text-wrap:balance]">
-                        {currentQuestion.question}
-                      </h2>
-                      <p className="mt-2 text-xs text-ink-muted">{copy.selectHint}</p>
-
-                      {/* 4 Maturity Options */}
-                      <div
-                        role="radiogroup"
-                        aria-label={currentQuestion.question}
-                        className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2"
-                      >
-                        {currentQuestion.options.map((opt) => {
-                          const isSelected = currentAnswer === opt.score;
-                          return (
-                            <button
-                              key={opt.score}
-                              type="button"
-                              role="radio"
-                              aria-checked={isSelected}
-                              onClick={() => handleSelectOption(opt.score)}
-                              className={`flex min-h-[108px] flex-col justify-between rounded-2xl border p-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation cursor-pointer ${
-                                isSelected
-                                  ? 'border-accent bg-accent/[0.08] dark:bg-accent/[0.14]'
-                                  : 'border-hairline bg-surface/70 hover:border-hairline-strong dark:bg-canvas-alt/60'
-                              }`}
-                            >
-                              <div className="flex w-full items-center justify-between gap-3">
-                                <span className="flex items-center gap-2 text-xs">
-                                  <span
-                                    dir="ltr"
-                                    className="font-mono font-semibold tabular-nums text-ink-muted"
-                                  >
-                                    0{opt.score}
-                                  </span>
-                                  <span className="text-ink-muted/40" aria-hidden="true">
-                                    ·
-                                  </span>
-                                  <span className="font-semibold text-ink">
-                                    {opt.tierLabel}
-                                  </span>
-                                </span>
-
-                                <span
-                                  aria-hidden="true"
-                                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                                    isSelected
-                                      ? 'border-accent bg-accent text-[#F8FAFC]'
-                                      : 'border-hairline-strong bg-transparent'
-                                  }`}
-                                >
-                                  {isSelected && <Check className="h-3 w-3" />}
-                                </span>
-                              </div>
-
-                              <p className="mt-3 text-sm leading-6 text-ink-secondary">
-                                {opt.statement}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </m.div>
-                  </AnimatePresence>
-
-                  {/* Action Footer */}
-                  <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
-                    <button
-                      type="button"
-                      onClick={handlePrev}
-                      disabled={stepIndex === 0}
-                      className="btn-secondary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium disabled:pointer-events-none disabled:opacity-40 whitespace-nowrap cursor-pointer"
-                    >
-                      <BackArrow className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{copy.prevStep}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={
-                        stepIndex < questions.length - 1
-                          ? currentAnswer === undefined
-                          : !allAnswered
-                      }
-                      className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45 whitespace-nowrap cursor-pointer"
-                    >
-                      <span>
-                        {stepIndex < questions.length - 1
-                          ? copy.nextStep
-                          : copy.generateRoadmap}
-                      </span>
-                      <ForwardArrow className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : evaluation ? (
-              /* Diagnostic Result & Prioritized Roadmap Report */
-              <div className="space-y-16 sm:space-y-20">
-                {/* Executive Readiness Summary */}
-                <MotionReveal immediate className="soft-dark-panel p-6 sm:p-10">
-                  <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-                    <div className="lg:col-span-7">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                        <span>{copy.overallReadiness}</span>
+            <AnimatePresence mode="wait" initial={false}>
+              {!showResults ? (
+                <m.div
+                  key="diagnostic-quiz"
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={prefersReduced ? { duration: 0 } : STEP_SPRING}
+                  className="mx-auto max-w-4xl"
+                >
+                  {/* Interactive 7-Stage Stepper & Spring Progress Rail */}
+                  <div className="space-y-5 border-b border-hairline pb-7">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted tabular-nums">
+                        <span className="font-semibold text-ink">
+                          {copy.stepIndicator} {currentQuestion.stageNumber}
+                        </span>
+                        <span>{copy.ofTotal}</span>
                         <span className="text-ink-muted/40" aria-hidden="true">
                           ·
                         </span>
-                        <span className="font-medium text-ink">
-                          {evaluation.maturityBandLabel}
+                        <span>
+                          {answeredCount} / 07 {copy.answeredSummary}
                         </span>
                       </div>
 
-                      <div className="mt-4 flex items-baseline gap-4">
-                        <span
-                          dir="ltr"
-                          className="font-mono text-4xl font-semibold tabular-nums text-ink sm:text-5xl"
-                        >
-                          {evaluation.overallReadiness}%
-                        </span>
-                      </div>
-
-                      <p className="mt-4 max-w-2xl text-sm leading-7 text-ink-secondary sm:text-[15px]">
-                        {evaluation.maturitySummary}
-                      </p>
-
-                      <div className="mt-7 flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={handleProceedToConsult}
-                          className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer"
-                        >
-                          <span>{copy.bookWithRoadmap}</span>
-                          <ForwardArrow className="h-4 w-4" aria-hidden="true" />
-                        </button>
-
-                        <Link
-                          href={`/?stage=${encodeURIComponent(evaluation.primaryBottleneck.nodeId)}#journey`}
-                          className="btn-secondary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium whitespace-nowrap"
-                        >
-                          <span>{copy.inspectPriority3D}</span>
-                          <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-
-                      <p className="mt-3 text-xs text-ink-muted">{copy.handoffNote}</p>
+                      <span className="hidden text-[11px] text-ink-muted sm:inline">
+                        {copy.keyboardHint}
+                      </span>
                     </div>
 
-                    {/* Three Key Diagnostic Indicators */}
-                    <dl className="divide-y divide-hairline border-y border-hairline lg:col-span-5">
-                      <div className="flex items-center justify-between gap-4 py-4">
-                        <div>
-                          <dt className="text-xs text-ink-muted">
-                            {copy.primaryConstraintLabel}
-                          </dt>
-                          <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
-                            <span dir="ltr" className="font-mono text-xs text-ink-muted">
-                              {evaluation.primaryBottleneck.stageNumber}
-                            </span>
-                            <span>{evaluation.primaryBottleneck.label}</span>
-                          </dd>
-                        </div>
-                        <span
-                          dir="ltr"
-                          className="font-mono text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-300"
-                        >
-                          {evaluation.primaryBottleneck.percentage}%
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4 py-4">
-                        <div>
-                          <dt className="text-xs text-ink-muted">
-                            {copy.secondaryFocusLabel}
-                          </dt>
-                          <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
-                            <span dir="ltr" className="font-mono text-xs text-ink-muted">
-                              {evaluation.secondaryPriority.stageNumber}
-                            </span>
-                            <span>{evaluation.secondaryPriority.label}</span>
-                          </dd>
-                        </div>
-                        <span
-                          dir="ltr"
-                          className="font-mono text-sm font-semibold tabular-nums text-ink-secondary"
-                        >
-                          {evaluation.secondaryPriority.percentage}%
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4 py-4">
-                        <div>
-                          <dt className="text-xs text-ink-muted">
-                            {copy.strongestPillarLabel}
-                          </dt>
-                          <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
-                            <span dir="ltr" className="font-mono text-xs text-ink-muted">
-                              {evaluation.strongestPillar.stageNumber}
-                            </span>
-                            <span>{evaluation.strongestPillar.label}</span>
-                          </dd>
-                        </div>
-                        <span
-                          dir="ltr"
-                          className="font-mono text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
-                        >
-                          {evaluation.strongestPillar.percentage}%
-                        </span>
-                      </div>
-                    </dl>
-                  </div>
-
-                  {/* Utility Actions Row */}
-                  <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-5 text-xs">
-                    <button
-                      type="button"
-                      onClick={handleCopyBrief}
-                      className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
+                    {/* Continuous GPU-Composited Progress Fill Rail */}
+                    <div
+                      dir="ltr"
+                      className="relative h-1.5 w-full rounded-full bg-ink/[0.08]"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={7}
+                      aria-valuenow={answeredCount}
+                      aria-label={isEn ? 'Diagnostic completion progress' : 'پیشرفت ارزیابی'}
                     >
-                      {copiedBrief ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                      <span>{copiedBrief ? copy.copiedBrief : copy.copyBrief}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleRetake}
-                      className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{copy.retake}</span>
-                    </button>
-                  </div>
-                </MotionReveal>
-
-                {/* 7-Pillar Readiness Breakdown */}
-                <div>
-                  <div className="max-w-2xl">
-                    <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
-                      {copy.breakdownHeading}
-                    </h2>
-                    <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
-                      {copy.breakdownSub}
-                    </p>
-                  </div>
-
-                  <ol className="mt-8 divide-y divide-hairline border-y border-hairline">
-                    {evaluation.stageScores.map((entry) => (
-                      <li
-                        key={entry.nodeId}
-                        className="grid grid-cols-1 gap-5 py-6 lg:grid-cols-12 lg:items-center lg:gap-8"
+                      <m.div
+                        className="absolute inset-0 origin-left rounded-full bg-accent"
+                        initial={false}
+                        animate={{ scaleX: progressRatio }}
+                        transition={prefersReduced ? { duration: 0 } : TRACK_SPRING}
+                        style={{
+                          transformOrigin: isRtl ? 'right center' : 'left center',
+                        }}
+                      />
+                      {/* Active station position tick */}
+                      <m.div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-full"
+                        initial={false}
+                        animate={{
+                          x: `${isRtl ? 100 - needlePercent : needlePercent}%`,
+                        }}
+                        transition={prefersReduced ? { duration: 0 } : INDICATOR_SPRING}
                       >
-                        <div className="flex items-center gap-3.5 lg:col-span-4">
-                          <StageVisualIcon nodeId={entry.nodeId} size="sm" />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 text-xs text-ink-muted">
-                              <span dir="ltr" className="font-mono font-medium tabular-nums">
-                                {entry.stageNumber}
-                              </span>
-                              <span className="text-ink-muted/40" aria-hidden="true">
-                                ·
-                              </span>
-                              <span
-                                className={
-                                  entry.statusKind === 'constraint'
-                                    ? 'font-medium text-rose-600 dark:text-rose-300'
-                                    : entry.statusKind === 'emerging'
-                                      ? 'font-medium text-amber-700 dark:text-amber-300'
-                                      : 'font-medium text-emerald-700 dark:text-emerald-300'
-                                }
-                              >
-                                {entry.statusLabel}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 font-display text-base font-semibold text-ink">
-                              {entry.label}
-                            </p>
-                          </div>
-                        </div>
+                        <span className="absolute left-0 top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-canvas" />
+                      </m.div>
+                    </div>
 
-                        <div className="lg:col-span-6">
-                          <div className="flex items-center gap-4">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
-                              <div
-                                className={`h-full rounded-full ${
-                                  entry.statusKind === 'constraint'
-                                    ? 'bg-rose-500'
-                                    : entry.statusKind === 'emerging'
-                                      ? 'bg-accent'
-                                      : 'bg-emerald-500'
-                                }`}
-                                style={{ width: `${entry.percentage}%` }}
-                              />
-                            </div>
-                            <span
-                              dir="ltr"
-                              className="w-11 text-end font-mono text-xs font-semibold tabular-nums text-ink"
+                    {/* Numbered Station Nodes with Sliding layoutId Highlight & Hover Previews */}
+                    <nav
+                      aria-label={isEn ? 'Diagnostic stages' : 'مراحل ارزیابی'}
+                      className="grid grid-cols-7 gap-1.5 sm:gap-2"
+                    >
+                      {questions.map((q, idx) => {
+                        const isCurrent = idx === stepIndex;
+                        const recordedScore = answers[q.nodeId];
+                        const isCompleted = recordedScore !== undefined;
+                        const label = getGrowthNodeCopy(q.nodeId, lang).label;
+                        const canJump = isCompleted || idx <= stepIndex || idx === answeredCount;
+                        const isHovered = hoveredStep === idx;
+                        const recordedOption = isCompleted
+                          ? q.options.find((opt) => opt.score === recordedScore)
+                          : undefined;
+
+                        const tooltipAlignClass =
+                          idx === 0
+                            ? 'start-0'
+                            : idx === questions.length - 1
+                              ? 'end-0'
+                              : 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2';
+
+                        return (
+                          <div
+                            key={q.nodeId}
+                            className="relative"
+                            onMouseEnter={() => setHoveredStep(idx)}
+                            onMouseLeave={() =>
+                              setHoveredStep((prev) => (prev === idx ? null : prev))
+                            }
+                          >
+                            <button
+                              type="button"
+                              disabled={!canJump}
+                              onClick={() => handleStepSelect(idx)}
+                              onFocus={() => setHoveredStep(idx)}
+                              onBlur={() =>
+                                setHoveredStep((prev) => (prev === idx ? null : prev))
+                              }
+                              aria-current={isCurrent ? 'step' : undefined}
+                              aria-label={`${q.stageNumber} · ${label}`}
+                              className={`relative flex h-10 w-full items-center justify-center rounded-xl border font-mono text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation ${
+                                isCurrent
+                                  ? 'border-accent/40 text-[#F8FAFC] cursor-pointer'
+                                  : isCompleted
+                                    ? 'border-hairline-strong bg-surface text-ink hover:border-ink/40 cursor-pointer'
+                                    : canJump
+                                      ? 'border-hairline bg-canvas-alt text-ink-secondary hover:text-ink cursor-pointer'
+                                      : 'border-hairline/70 bg-transparent text-ink-muted/45 cursor-not-allowed'
+                              }`}
                             >
-                              {entry.percentage}%
-                            </span>
-                          </div>
-                          <p className="mt-2 text-xs leading-6 text-ink-secondary">
-                            {entry.insight}
-                          </p>
-                        </div>
+                              {isCurrent && (
+                                <m.span
+                                  layoutId="diagnostic-active-station"
+                                  transition={prefersReduced ? { duration: 0 } : INDICATOR_SPRING}
+                                  className="absolute inset-0 rounded-[11px] bg-accent"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="relative z-10 inline-flex items-center gap-1">
+                                <span>{q.stageNumber}</span>
+                                {isCompleted && !isCurrent && (
+                                  <Check
+                                    className="hidden h-3 w-3 text-emerald-600 dark:text-emerald-400 sm:inline"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </span>
+                            </button>
 
-                        <div className="flex items-center lg:col-span-2 lg:justify-end">
+                            {/* Interactive Hover/Focus Stage Preview Tooltip */}
+                            <AnimatePresence>
+                              {isHovered && (
+                                <m.div
+                                  role="tooltip"
+                                  initial={
+                                    prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.96 }
+                                  }
+                                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                                  exit={
+                                    prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }
+                                  }
+                                  transition={
+                                    prefersReduced ? { duration: 0 } : { duration: 0.16 }
+                                  }
+                                  className={`pointer-events-none absolute bottom-full z-20 mb-2 hidden w-max max-w-[190px] rounded-xl border border-hairline-strong bg-surface px-3 py-2 text-start shadow-md sm:block ${tooltipAlignClass}`}
+                                >
+                                  <p className="text-[11px] font-semibold text-ink">
+                                    <span dir="ltr" className="font-mono text-ink-muted">
+                                      {q.stageNumber}
+                                    </span>{' '}
+                                    <span className="text-ink-muted/40" aria-hidden="true">
+                                      ·
+                                    </span>{' '}
+                                    {label}
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                                    {recordedOption
+                                      ? `${recordedOption.tierLabel} · ${recordedOption.score * 25}%`
+                                      : isCurrent
+                                        ? copy.tooltipCurrent
+                                        : canJump
+                                          ? copy.tooltipReady
+                                          : copy.tooltipNotStarted}
+                                  </p>
+                                </m.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        );
+                      })}
+                    </nav>
+                  </div>
+
+                  {/* Single Calm Question Panel with Fluid Spring Transitions */}
+                  <div className="soft-dark-panel mt-8 overflow-x-clip p-6 sm:p-10">
+                    <AnimatePresence mode="wait" custom={direction} initial={false}>
+                      <m.div
+                        key={`${currentQuestion.nodeId}-${lang}`}
+                        custom={direction}
+                        variants={slideVariants}
+                        initial="enter"
+                        animate="center"
+                        exit="exit"
+                        transition={prefersReduced ? { duration: 0 } : STEP_SPRING}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex items-center gap-3.5">
+                            <StageVisualIcon nodeId={currentQuestion.nodeId} size="md" />
+                            <div>
+                              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                                <span dir="ltr" className="font-mono font-medium tabular-nums">
+                                  {currentQuestion.stageNumber} / 07
+                                </span>
+                                <span className="text-ink-muted/40" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span className="font-semibold text-ink">
+                                  {currentStageCopy.label}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-ink-muted">
+                                {currentQuestion.contextHint}
+                              </p>
+                            </div>
+                          </div>
+
                           <Link
-                            href={`/?stage=${encodeURIComponent(entry.nodeId)}#journey`}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap"
+                            href={`/?stage=${encodeURIComponent(currentQuestion.nodeId)}#journey`}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink whitespace-nowrap"
                           >
                             <span>{copy.inspectIn3D}</span>
                             <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
 
-                {/* 3-Phase Roadmap */}
-                <div>
-                  <div className="max-w-2xl">
-                    <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
-                      {copy.roadmapHeading}
-                    </h2>
-                    <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
-                      {copy.roadmapSub}
-                    </p>
-                  </div>
+                        <h2 className="mt-7 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [text-wrap:balance]">
+                          {currentQuestion.question}
+                        </h2>
+                        <p className="mt-2 text-xs text-ink-muted">{copy.selectHint}</p>
 
-                  <ol className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    {evaluation.roadmapPhases.map((phase) => (
-                      <li
-                        key={phase.phaseIndex}
-                        className="soft-dark-card flex flex-col justify-between p-6"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                            <span dir="ltr" className="font-mono font-medium tabular-nums">
-                              {phase.phaseIndex}
-                            </span>
-                            <span>{phase.horizon}</span>
-                          </div>
-
-                          <h3 className="mt-4 font-display text-lg font-semibold text-ink">
-                            {phase.title}
-                          </h3>
-
-                          <p className="mt-2 text-xs text-ink-muted">
-                            {copy.targetPillar}{' '}
-                            <span className="font-medium text-ink">
-                              {phase.focusStageNumber} · {phase.focusStageLabel}
-                            </span>
-                          </p>
-
-                          <p className="mt-3 text-sm leading-7 text-ink-secondary">
-                            {phase.rationale}
-                          </p>
-
-                          <ul className="mt-5 space-y-2.5 border-t border-hairline pt-4">
-                            {phase.actions.map((action) => (
-                              <li
-                                key={action}
-                                className="flex items-start gap-2.5 text-xs leading-6 text-ink-secondary"
+                        {/* 4 Maturity Options with Tactile Spring Feedback */}
+                        <div
+                          role="radiogroup"
+                          aria-label={currentQuestion.question}
+                          className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                        >
+                          {currentQuestion.options.map((opt, optIdx) => {
+                            const isSelected = currentAnswer === opt.score;
+                            return (
+                              <m.button
+                                key={opt.score}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                onClick={() => handleSelectOption(opt.score)}
+                                initial={
+                                  prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={
+                                  prefersReduced
+                                    ? { duration: 0 }
+                                    : { ...OPTION_SPRING, delay: optIdx * 0.035 }
+                                }
+                                whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+                                className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation cursor-pointer ${
+                                  isSelected
+                                    ? 'border-accent bg-accent/[0.08] dark:bg-accent/[0.14]'
+                                    : 'border-hairline bg-surface/70 hover:border-hairline-strong dark:bg-canvas-alt/60'
+                                }`}
                               >
-                                <Check
-                                  className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted"
+                                <div className="flex w-full items-center justify-between gap-3">
+                                  <span className="flex items-center gap-2 text-xs">
+                                    <span
+                                      dir="ltr"
+                                      className="font-mono font-semibold tabular-nums text-ink-muted"
+                                    >
+                                      0{opt.score}
+                                    </span>
+                                    <span className="text-ink-muted/40" aria-hidden="true">
+                                      ·
+                                    </span>
+                                    <span className="font-semibold text-ink">
+                                      {opt.tierLabel}
+                                    </span>
+                                  </span>
+
+                                  <span
+                                    aria-hidden="true"
+                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                      isSelected
+                                        ? 'border-accent bg-accent text-[#F8FAFC]'
+                                        : 'border-hairline-strong bg-transparent'
+                                    }`}
+                                  >
+                                    <AnimatePresence initial={false}>
+                                      {isSelected && (
+                                        <m.span
+                                          initial={
+                                            prefersReduced ? { scale: 1 } : { scale: 0.3, opacity: 0 }
+                                          }
+                                          animate={{ scale: 1, opacity: 1 }}
+                                          exit={
+                                            prefersReduced ? { opacity: 0 } : { scale: 0.4, opacity: 0 }
+                                          }
+                                          transition={prefersReduced ? { duration: 0 } : OPTION_SPRING}
+                                          className="flex items-center justify-center"
+                                        >
+                                          <Check className="h-3 w-3" />
+                                        </m.span>
+                                      )}
+                                    </AnimatePresence>
+                                  </span>
+                                </div>
+
+                                <p className="mt-3 text-sm leading-6 text-ink-secondary">
+                                  {opt.statement}
+                                </p>
+                              </m.button>
+                            );
+                          })}
+                        </div>
+                      </m.div>
+                    </AnimatePresence>
+
+                    {/* Action Footer */}
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
+                      <button
+                        type="button"
+                        onClick={handlePrev}
+                        disabled={stepIndex === 0}
+                        className="btn-secondary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium disabled:pointer-events-none disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                      >
+                        <BackArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{copy.prevStep}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        disabled={
+                          stepIndex < questions.length - 1
+                            ? currentAnswer === undefined
+                            : !allAnswered
+                        }
+                        className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45 whitespace-nowrap cursor-pointer"
+                      >
+                        <span>
+                          {stepIndex < questions.length - 1
+                            ? copy.nextStep
+                            : copy.generateRoadmap}
+                        </span>
+                        <ForwardArrow className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </m.div>
+              ) : evaluation ? (
+                /* Comparative Benchmark Diagnostic Report */
+                <m.div
+                  key="diagnostic-results"
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                  transition={prefersReduced ? { duration: 0 } : STEP_SPRING}
+                  className="space-y-16 sm:space-y-20"
+                >
+                  {/* Executive Readiness Summary & Live Peer-Profile Switcher */}
+                  <MotionReveal immediate className="soft-dark-panel p-6 sm:p-10">
+                    {/* Interactive Segmented Industry Benchmark Switcher */}
+                    <div className="flex flex-col gap-3 border-b border-hairline pb-6 lg:flex-row lg:items-center lg:justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-ink">
+                          {copy.benchmarkSwitcherLabel}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {evaluation.benchmarkProfile.description}
+                        </p>
+                      </div>
+
+                      <div
+                        role="tablist"
+                        aria-label={copy.benchmarkSwitcherLabel}
+                        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-canvas-alt p-1"
+                      >
+                        {benchmarkProfiles.map((profile) => {
+                          const isSelected = profile.id === benchmarkProfileId;
+                          return (
+                            <button
+                              key={profile.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={isSelected}
+                              onClick={() => handleSelectBenchmark(profile.id)}
+                              className={`relative min-h-9 shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer ${
+                                isSelected
+                                  ? 'text-ink'
+                                  : 'text-ink-muted hover:text-ink-secondary'
+                              }`}
+                            >
+                              {isSelected && (
+                                <m.span
+                                  layoutId="diagnostic-benchmark-tab"
+                                  transition={prefersReduced ? { duration: 0 } : INDICATOR_SPRING}
+                                  className="absolute inset-0 rounded-lg border border-hairline-strong bg-surface shadow-xs"
                                   aria-hidden="true"
                                 />
-                                <span>{action}</span>
-                              </li>
-                            ))}
-                          </ul>
+                              )}
+                              <span className="relative z-10">{profile.shortLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+                      <div className="lg:col-span-7">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                          <span>{copy.overallReadiness}</span>
+                          <span className="text-ink-muted/40" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="font-medium text-ink">
+                            {evaluation.maturityBandLabel}
+                          </span>
                         </div>
 
-                        <div className="mt-6 border-t border-hairline pt-4">
-                          <Link
-                            href={`/services#stage-${phase.focusStageId}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-ink-secondary whitespace-nowrap"
+                        <div className="mt-4 flex flex-wrap items-baseline gap-4">
+                          <span
+                            dir="ltr"
+                            className="font-mono text-4xl font-semibold tabular-nums text-ink sm:text-5xl"
                           >
-                            <span>
-                              {isEn
-                                ? `Explore ${phase.focusStageLabel} Blueprint`
-                                : `جزئیات خدمات ${phase.focusStageLabel}`}
+                            {evaluation.overallReadiness}%
+                          </span>
+                          <span
+                            className={`text-sm font-semibold tabular-nums ${getDeltaToneClass(evaluation.overallStandingKind)}`}
+                          >
+                            <span dir="ltr" className="font-mono">
+                              {formatSignedDelta(evaluation.overallDeltaFromMedian)}
+                            </span>{' '}
+                            <span className="font-normal text-ink-muted">
+                              · {evaluation.overallStandingLabel}
                             </span>
-                            <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        </div>
+
+                        <p className="mt-4 max-w-2xl text-sm leading-7 text-ink-secondary sm:text-[15px]">
+                          {evaluation.maturitySummary}
+                        </p>
+
+                        {/* Executive Benchmark Comparison Strip */}
+                        <dl className="mt-6 grid grid-cols-3 divide-x divide-hairline border-y border-hairline py-4 rtl:divide-x-reverse">
+                          <div className="pe-4">
+                            <dt className="text-[11px] text-ink-muted">{copy.vsPeerMedian}</dt>
+                            <dd
+                              dir="ltr"
+                              className={`mt-1 font-mono text-base font-semibold tabular-nums text-start sm:text-lg ${getDeltaToneClass(evaluation.overallStandingKind)}`}
+                            >
+                              {formatSignedDelta(evaluation.overallDeltaFromMedian)}
+                            </dd>
+                            <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                              {copy.peerMedianShort}:{' '}
+                              <span dir="ltr" className="font-mono">
+                                {evaluation.overallPeerMedian}%
+                              </span>
+                            </p>
+                          </div>
+
+                          <div className="px-4">
+                            <dt className="text-[11px] text-ink-muted">{copy.gapToTop}</dt>
+                            <dd
+                              dir="ltr"
+                              className={`mt-1 font-mono text-base font-semibold tabular-nums text-start sm:text-lg ${
+                                evaluation.overallGapToTop >= 0
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-ink'
+                              }`}
+                            >
+                              {formatSignedDelta(evaluation.overallGapToTop)}
+                            </dd>
+                            <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                              {copy.topQuartileShort}:{' '}
+                              <span dir="ltr" className="font-mono">
+                                {evaluation.overallTopQuartile}%
+                              </span>
+                            </p>
+                          </div>
+
+                          <div className="ps-4">
+                            <dt className="text-[11px] text-ink-muted">{copy.pillarsAtOrAbove}</dt>
+                            <dd
+                              dir="ltr"
+                              className="mt-1 font-mono text-base font-semibold tabular-nums text-ink text-start sm:text-lg"
+                            >
+                              {evaluation.aboveMedianCount} / 7
+                            </dd>
+                            <p className="mt-0.5 text-[11px] text-ink-muted">
+                              {evaluation.benchmarkProfile.shortLabel}
+                            </p>
+                          </div>
+                        </dl>
+
+                        <div className="mt-7 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={handleProceedToConsult}
+                            className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer"
+                          >
+                            <span>{copy.bookWithRoadmap}</span>
+                            <ForwardArrow className="h-4 w-4" aria-hidden="true" />
+                          </button>
+
+                          <Link
+                            href={`/?stage=${encodeURIComponent(evaluation.primaryBottleneck.nodeId)}#journey`}
+                            className="btn-secondary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium whitespace-nowrap"
+                          >
+                            <span>{copy.inspectPriority3D}</span>
+                            <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
 
-                {/* Matched Proof Case Studies */}
-                <div className="border-t border-hairline pt-14">
-                  <div className="max-w-2xl">
-                    <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
-                      {copy.matchedProofHeading}
-                    </h2>
-                    <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
-                      {copy.matchedProofSub}
+                        <p className="mt-3 text-xs text-ink-muted">{copy.handoffNote}</p>
+                      </div>
+
+                      {/* Three Key Diagnostic Indicators */}
+                      <dl className="divide-y divide-hairline border-y border-hairline lg:col-span-5">
+                        <div className="flex items-center justify-between gap-4 py-4">
+                          <div>
+                            <dt className="text-xs text-ink-muted">
+                              {copy.primaryConstraintLabel}
+                            </dt>
+                            <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
+                              <span dir="ltr" className="font-mono text-xs text-ink-muted">
+                                {evaluation.primaryBottleneck.stageNumber}
+                              </span>
+                              <span>{evaluation.primaryBottleneck.label}</span>
+                            </dd>
+                          </div>
+                          <div className="text-end tabular-nums">
+                            <span
+                              dir="ltr"
+                              className="block font-mono text-sm font-semibold text-rose-600 dark:text-rose-300"
+                            >
+                              {evaluation.primaryBottleneck.percentage}%
+                            </span>
+                            <span
+                              dir="ltr"
+                              className={`block font-mono text-[11px] ${getDeltaToneClass(evaluation.primaryBottleneck.standingKind)}`}
+                            >
+                              {formatSignedDelta(evaluation.primaryBottleneck.deltaFromMedian)}{' '}
+                              {isEn ? 'peer' : 'میانگین'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4 py-4">
+                          <div>
+                            <dt className="text-xs text-ink-muted">
+                              {copy.secondaryFocusLabel}
+                            </dt>
+                            <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
+                              <span dir="ltr" className="font-mono text-xs text-ink-muted">
+                                {evaluation.secondaryPriority.stageNumber}
+                              </span>
+                              <span>{evaluation.secondaryPriority.label}</span>
+                            </dd>
+                          </div>
+                          <div className="text-end tabular-nums">
+                            <span
+                              dir="ltr"
+                              className="block font-mono text-sm font-semibold text-ink-secondary"
+                            >
+                              {evaluation.secondaryPriority.percentage}%
+                            </span>
+                            <span
+                              dir="ltr"
+                              className={`block font-mono text-[11px] ${getDeltaToneClass(evaluation.secondaryPriority.standingKind)}`}
+                            >
+                              {formatSignedDelta(evaluation.secondaryPriority.deltaFromMedian)}{' '}
+                              {isEn ? 'peer' : 'میانگین'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4 py-4">
+                          <div>
+                            <dt className="text-xs text-ink-muted">
+                              {copy.strongestPillarLabel}
+                            </dt>
+                            <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
+                              <span dir="ltr" className="font-mono text-xs text-ink-muted">
+                                {evaluation.strongestPillar.stageNumber}
+                              </span>
+                              <span>{evaluation.strongestPillar.label}</span>
+                            </dd>
+                          </div>
+                          <div className="text-end tabular-nums">
+                            <span
+                              dir="ltr"
+                              className="block font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+                            >
+                              {evaluation.strongestPillar.percentage}%
+                            </span>
+                            <span
+                              dir="ltr"
+                              className={`block font-mono text-[11px] ${getDeltaToneClass(evaluation.strongestPillar.standingKind)}`}
+                            >
+                              {formatSignedDelta(evaluation.strongestPillar.deltaFromMedian)}{' '}
+                              {isEn ? 'peer' : 'میانگین'}
+                            </span>
+                          </div>
+                        </div>
+                      </dl>
+                    </div>
+
+                    {/* Utility Actions Row */}
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-5 text-xs">
+                      <button
+                        type="button"
+                        onClick={handleCopyBrief}
+                        className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
+                      >
+                        {copiedBrief ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        <span>{copiedBrief ? copy.copiedBrief : copy.copyBrief}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleRetake}
+                        className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{copy.retake}</span>
+                      </button>
+                    </div>
+                  </MotionReveal>
+
+                  {/* Dual-Marker 7-Pillar Comparative Benchmark Breakdown */}
+                  <div>
+                    <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                      <div className="max-w-2xl">
+                        <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
+                          {copy.breakdownHeading}
+                        </h2>
+                        <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
+                          {copy.breakdownSub}
+                        </p>
+                      </div>
+
+                      {/* Clean Single-Row Legend */}
+                      <div className="flex flex-wrap items-center gap-5 text-xs text-ink-secondary">
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span className="h-2 w-4 rounded-full bg-accent" aria-hidden="true" />
+                          <span>{copy.legendScore}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            className="h-3.5 w-0.5 bg-ink/80"
+                            aria-hidden="true"
+                          />
+                          <span>{copy.legendMedian}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            className="inline-flex h-2 w-2 rotate-45 border border-accent bg-canvas"
+                            aria-hidden="true"
+                          />
+                          <span>{copy.legendTop}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Desktop Axis Header aligned to dual-marker tracks */}
+                    <div
+                      className="mt-8 hidden grid-cols-12 items-end gap-8 pb-2 text-[11px] text-ink-muted lg:grid"
+                      aria-hidden="true"
+                    >
+                      <div className="col-span-3" />
+                      <div className="col-span-5">
+                        <div dir="ltr" className="flex justify-between font-mono tabular-nums">
+                          <span>0%</span>
+                          <span>25%</span>
+                          <span>50%</span>
+                          <span>75%</span>
+                          <span>100%</span>
+                        </div>
+                      </div>
+                      <div className="col-span-2 grid grid-cols-3 gap-2 text-end">
+                        <span>{copy.colScore}</span>
+                        <span>{copy.colDelta}</span>
+                        <span>{copy.colTop}</span>
+                      </div>
+                      <div className="col-span-2" />
+                    </div>
+
+                    <ol className="divide-y divide-hairline border-y border-hairline">
+                      {evaluation.stageScores.map((entry, idx) => (
+                        <li
+                          key={entry.nodeId}
+                          className="grid grid-cols-1 gap-5 py-6 lg:grid-cols-12 lg:items-center lg:gap-8"
+                        >
+                          {/* Station Label */}
+                          <div className="flex items-center gap-3.5 lg:col-span-3">
+                            <StageVisualIcon nodeId={entry.nodeId} size="sm" />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                                <span dir="ltr" className="font-mono font-medium tabular-nums">
+                                  {entry.stageNumber}
+                                </span>
+                                <span className="text-ink-muted/40" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span
+                                  className={
+                                    entry.statusKind === 'constraint'
+                                      ? 'font-medium text-rose-600 dark:text-rose-300'
+                                      : entry.statusKind === 'emerging'
+                                        ? 'font-medium text-amber-700 dark:text-amber-300'
+                                        : 'font-medium text-emerald-700 dark:text-emerald-300'
+                                  }
+                                >
+                                  {entry.statusLabel}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 font-display text-base font-semibold text-ink">
+                                {entry.label}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Dual-Marker Comparative Track (always LTR 0→100% axis) */}
+                          <div className="lg:col-span-5">
+                            <div
+                              dir="ltr"
+                              className="relative h-5 w-full flex items-center"
+                              role="img"
+                              aria-label={`${entry.label}: ${entry.percentage}%, ${copy.peerMedianShort} ${entry.peerMedian}%, ${copy.topQuartileShort} ${entry.topQuartile}%`}
+                            >
+                              {/* Track Background + Quarter Reference Hairlines */}
+                              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                                <span
+                                  className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-ink/[0.08]"
+                                  aria-hidden="true"
+                                />
+                                <span
+                                  className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-ink/[0.08]"
+                                  aria-hidden="true"
+                                />
+                                <span
+                                  className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-ink/[0.08]"
+                                  aria-hidden="true"
+                                />
+
+                                {/* Animated Score Fill (GPU scaleX only) */}
+                                <m.div
+                                  initial={prefersReduced ? false : { scaleX: 0 }}
+                                  animate={{ scaleX: entry.percentage / 100 }}
+                                  transition={
+                                    prefersReduced
+                                      ? { duration: 0 }
+                                      : { ...TRACK_SPRING, delay: idx * 0.04 }
+                                  }
+                                  className={`h-full w-full origin-left rounded-full ${
+                                    entry.statusKind === 'constraint'
+                                      ? 'bg-rose-500'
+                                      : entry.statusKind === 'emerging'
+                                        ? 'bg-accent'
+                                        : 'bg-emerald-500'
+                                  }`}
+                                />
+                              </div>
+
+                              {/* Animated Peer Median Vertical Tick (compositor translateX) */}
+                              <m.div
+                                className="pointer-events-none absolute inset-y-0 left-0 w-full"
+                                initial={false}
+                                animate={{ x: `${entry.peerMedian}%` }}
+                                transition={prefersReduced ? { duration: 0 } : TRACK_SPRING}
+                                title={`${copy.peerMedianShort}: ${entry.peerMedian}%`}
+                              >
+                                <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/85 ring-1 ring-canvas" />
+                              </m.div>
+
+                              {/* Animated Top-Quartile Vertical Marker + Diamond Cap */}
+                              <m.div
+                                className="pointer-events-none absolute inset-y-0 left-0 w-full"
+                                initial={false}
+                                animate={{ x: `${entry.topQuartile}%` }}
+                                transition={prefersReduced ? { duration: 0 } : TRACK_SPRING}
+                                title={`${copy.topQuartileShort}: ${entry.topQuartile}%`}
+                              >
+                                <span className="absolute left-0 top-1/2 h-3.5 w-[1.5px] -translate-x-1/2 -translate-y-1/2 bg-accent/80" />
+                                <span className="absolute left-0 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-accent bg-canvas" />
+                              </m.div>
+                            </div>
+
+                            <p className="mt-2 text-xs leading-6 text-ink-secondary">
+                              {entry.insight}{' '}
+                              <span className="text-ink-muted">
+                                ({entry.standingLabel} · {copy.peerMedianShort}{' '}
+                                <span dir="ltr" className="font-mono tabular-nums">
+                                  {entry.peerMedian}%
+                                </span>
+                                )
+                              </span>
+                            </p>
+                          </div>
+
+                          {/* Aligned Tabular Score / Delta / Top-25% Columns */}
+                          <dl className="grid grid-cols-3 gap-3 text-xs tabular-nums lg:col-span-2 lg:gap-2 lg:text-end">
+                            <div>
+                              <dt className="text-[11px] text-ink-muted lg:sr-only">
+                                {copy.colScore}
+                              </dt>
+                              <dd dir="ltr" className="font-mono font-semibold text-ink lg:text-end">
+                                {entry.percentage}%
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] text-ink-muted lg:sr-only">
+                                {copy.colDelta}
+                              </dt>
+                              <dd
+                                dir="ltr"
+                                className={`font-mono font-semibold lg:text-end ${getDeltaToneClass(entry.standingKind)}`}
+                              >
+                                {formatSignedDelta(entry.deltaFromMedian)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] text-ink-muted lg:sr-only">
+                                {copy.colTop}
+                              </dt>
+                              <dd
+                                dir="ltr"
+                                className="font-mono font-medium text-ink-muted lg:text-end"
+                              >
+                                {entry.topQuartile}%
+                              </dd>
+                            </div>
+                          </dl>
+
+                          {/* 3D Deep-Link */}
+                          <div className="flex items-center lg:col-span-2 lg:justify-end">
+                            <Link
+                              href={`/?stage=${encodeURIComponent(entry.nodeId)}#journey`}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap"
+                            >
+                              <span>{copy.inspectIn3D}</span>
+                              <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <p className="mt-4 text-xs leading-6 text-ink-muted">
+                      {copy.benchmarkDisclaimer}
                     </p>
                   </div>
 
-                  <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-                    {evaluation.matchedCaseStudies.map((study) => (
-                      <article
-                        key={study.slug}
-                        className="soft-dark-card group flex flex-col justify-between p-5"
-                      >
-                        <div>
-                          <Link
-                            href={`/portfolio/${study.slug}`}
-                            className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
-                          >
-                            <CaseStudyMedia
-                              src={study.image}
-                              alt={study.imageAlt}
-                              title={study.title}
-                              aspectClass="aspect-[4/3]"
-                              sizes="(max-width: 768px) 100vw, 50vw"
-                              hoverZoom
-                            />
-                          </Link>
-                          <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
-                            <span dir="ltr" className="font-mono font-medium tabular-nums">
-                              {study.index}
-                            </span>
-                            <span className="text-ink-muted/40" aria-hidden="true">
-                              ·
-                            </span>
-                            <span>{study.categoryLabel}</span>
+                  {/* 3-Phase Roadmap */}
+                  <div>
+                    <div className="max-w-2xl">
+                      <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
+                        {copy.roadmapHeading}
+                      </h2>
+                      <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
+                        {copy.roadmapSub}
+                      </p>
+                    </div>
+
+                    <ol className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                      {evaluation.roadmapPhases.map((phase) => (
+                        <li
+                          key={phase.phaseIndex}
+                          className="soft-dark-card flex flex-col justify-between p-6"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                              <span dir="ltr" className="font-mono font-medium tabular-nums">
+                                {phase.phaseIndex}
+                              </span>
+                              <span>{phase.horizon}</span>
+                            </div>
+
+                            <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                              {phase.title}
+                            </h3>
+
+                            <p className="mt-2 text-xs text-ink-muted">
+                              {copy.targetPillar}{' '}
+                              <span className="font-medium text-ink">
+                                {phase.focusStageNumber} · {phase.focusStageLabel}
+                              </span>
+                            </p>
+
+                            <p className="mt-3 text-sm leading-7 text-ink-secondary">
+                              {phase.rationale}
+                            </p>
+
+                            <ul className="mt-5 space-y-2.5 border-t border-hairline pt-4">
+                              {phase.actions.map((action) => (
+                                <li
+                                  key={action}
+                                  className="flex items-start gap-2.5 text-xs leading-6 text-ink-secondary"
+                                >
+                                  <Check
+                                    className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{action}</span>
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                          <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-ink">
+
+                          <div className="mt-6 border-t border-hairline pt-4">
+                            <Link
+                              href={`/services#stage-${phase.focusStageId}`}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-ink-secondary whitespace-nowrap"
+                            >
+                              <span>
+                                {isEn
+                                  ? `Explore ${phase.focusStageLabel} Blueprint`
+                                  : `جزئیات خدمات ${phase.focusStageLabel}`}
+                              </span>
+                              <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  {/* Matched Proof Case Studies */}
+                  <div className="border-t border-hairline pt-14">
+                    <div className="max-w-2xl">
+                      <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl [text-wrap:balance]">
+                        {copy.matchedProofHeading}
+                      </h2>
+                      <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
+                        {copy.matchedProofSub}
+                      </p>
+                    </div>
+
+                    <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+                      {evaluation.matchedCaseStudies.map((study) => (
+                        <article
+                          key={study.slug}
+                          className="soft-dark-card group flex flex-col justify-between p-5"
+                        >
+                          <div>
                             <Link
                               href={`/portfolio/${study.slug}`}
-                              className="transition-colors hover:text-ink-secondary"
+                              className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
                             >
-                              {study.title}
+                              <CaseStudyMedia
+                                src={study.image}
+                                alt={study.imageAlt}
+                                title={study.title}
+                                aspectClass="aspect-[4/3]"
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                                hoverZoom
+                              />
                             </Link>
-                          </h3>
-                          <p className="mt-2 text-sm leading-7 text-ink-secondary">
-                            {study.summary}
-                          </p>
-                        </div>
+                            <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
+                              <span dir="ltr" className="font-mono font-medium tabular-nums">
+                                {study.index}
+                              </span>
+                              <span className="text-ink-muted/40" aria-hidden="true">
+                                ·
+                              </span>
+                              <span>{study.categoryLabel}</span>
+                            </div>
+                            <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-ink">
+                              <Link
+                                href={`/portfolio/${study.slug}`}
+                                className="transition-colors hover:text-ink-secondary"
+                              >
+                                {study.title}
+                              </Link>
+                            </h3>
+                            <p className="mt-2 text-sm leading-7 text-ink-secondary">
+                              {study.summary}
+                            </p>
+                          </div>
 
-                        <div className="mt-5 flex items-center justify-between gap-3 border-t border-hairline pt-4 text-xs">
-                          <span className="font-medium text-ink tabular-nums">
-                            {study.headlineMetric}
-                          </span>
-                          <Link
-                            href={`/portfolio/${study.slug}`}
-                            className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-ink-secondary whitespace-nowrap"
-                          >
-                            <span>{copy.readCaseStudy}</span>
-                            <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        </div>
-                      </article>
-                    ))}
+                          <div className="mt-5 flex items-center justify-between gap-3 border-t border-hairline pt-4 text-xs">
+                            <span className="font-medium text-ink tabular-nums">
+                              {study.headlineMetric}
+                            </span>
+                            <Link
+                              href={`/portfolio/${study.slug}`}
+                              className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-ink-secondary whitespace-nowrap"
+                            >
+                              <span>{copy.readCaseStudy}</span>
+                              <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </div>
-            ) : null}
+                </m.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         </section>
       </main>

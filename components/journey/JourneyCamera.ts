@@ -120,8 +120,8 @@ export function createJourneyCamera(camera: THREE.PerspectiveCamera): JourneyCam
       currentAccentHex = sample.accentHex;
       currentFogDensity = sample.fogDensity;
 
-      const dt = Math.min(delta, 0.1);
-      const lambda = reducedMotion ? 18 : 6.2;
+      const dt = Math.min(Math.max(delta, 0), 0.05);
+      const lambda = reducedMotion ? 28 : 12.5;
       const alpha = dt === 0 ? 1 : 1 - Math.exp(-lambda * dt);
 
       camera.position.lerp(_desiredPos, alpha);

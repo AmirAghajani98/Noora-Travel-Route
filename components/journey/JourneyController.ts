@@ -654,16 +654,16 @@ export class JourneyController {
   }
 
   private stepScene(delta: number): void {
-    const dt = Math.min(delta, 0.1);
+    const dt = Math.min(Math.max(delta, 0), 0.05);
 
     if (this.reducedMotion || dt === 0) {
       this.renderedProgress = this.targetProgress;
     } else {
       const diff = this.targetProgress - this.renderedProgress;
-      if (Math.abs(diff) < 0.0002) {
+      if (Math.abs(diff) < 0.0001) {
         this.renderedProgress = this.targetProgress;
       } else {
-        const smoothAlpha = 1 - Math.exp(-10.5 * dt);
+        const smoothAlpha = 1 - Math.exp(-22.0 * dt);
         this.renderedProgress += diff * smoothAlpha;
       }
     }
@@ -690,7 +690,7 @@ export class JourneyController {
       this.elapsedSeconds += dt;
     }
 
-    const pointerAlpha = dt === 0 ? 1 : 1 - Math.exp(-5 * dt);
+    const pointerAlpha = dt === 0 ? 1 : 1 - Math.exp(-6.5 * dt);
     this.smoothedPointerX += (this.pointerNormX - this.smoothedPointerX) * pointerAlpha;
     this.smoothedPointerY += (this.pointerNormY - this.smoothedPointerY) * pointerAlpha;
 
@@ -791,7 +791,7 @@ export class JourneyController {
           )
       : 0;
 
-    const offsetAlpha = dt === 0 || this.reducedMotion ? 1 : 1 - Math.exp(-9 * dt);
+    const offsetAlpha = dt === 0 || this.reducedMotion ? 1 : 1 - Math.exp(-12.0 * dt);
     this.currentViewOffsetY += (desiredViewOffsetY - this.currentViewOffsetY) * offsetAlpha;
     this.applyCameraViewOffset();
 
@@ -799,9 +799,11 @@ export class JourneyController {
     this.projectStageMarkers(activeNodeId, effectiveHoveredId);
 
     // 6. Synchronize travelling light, dual-tone tunnel bounce lights, and fog mood
+    //    using frame-rate-independent exponential damping for 60Hz–240Hz parity
     const targetFogDensity =
       this.cameraController.currentFogDensity * THREE.MathUtils.lerp(1.0, 0.84, lb);
-    this.fog.density += (targetFogDensity - this.fog.density) * (dt === 0 ? 1 : 0.08);
+    const fogAlpha = dt === 0 ? 1 : 1 - Math.exp(-5.0 * dt);
+    this.fog.density += (targetFogDensity - this.fog.density) * fogAlpha;
 
     const look = this.cameraController.currentLookTarget;
     if (activeNodeId) {
@@ -819,10 +821,10 @@ export class JourneyController {
     _cyanLightTarget.set(look.x - 3.3, bounceY + 0.35, bounceZ);
     _amberLightTarget.set(look.x + 3.3, bounceY - 0.1, bounceZ);
 
-    const lightLerp = dt === 0 ? 1 : 0.1;
-    this.travelerLight.position.lerp(_lightTarget, lightLerp);
-    this.leftCyanLight.position.lerp(_cyanLightTarget, lightLerp);
-    this.rightAmberLight.position.lerp(_amberLightTarget, lightLerp);
+    const lightAlpha = dt === 0 ? 1 : 1 - Math.exp(-6.3 * dt);
+    this.travelerLight.position.lerp(_lightTarget, lightAlpha);
+    this.leftCyanLight.position.lerp(_cyanLightTarget, lightAlpha);
+    this.rightAmberLight.position.lerp(_amberLightTarget, lightAlpha);
 
     const summitShift = smoothstep(0.68, 0.9, this.renderedProgress);
     _blendedAmberColor.copy(_darkAmberTunnelColor).lerp(_lightAmberTunnelColor, lb);
@@ -830,8 +832,10 @@ export class JourneyController {
     this.rightAmberLight.color.copy(_blendedAmberColor).lerp(_blendedVioletColor, summitShift);
 
     _accentColor.setHex(this.cameraController.currentAccentHex);
-    this.travelerLight.color.lerp(_accentColor, dt === 0 ? 1 : 0.08);
-    this.rimLight.color.lerp(_accentColor, dt === 0 ? 1 : 0.05);
+    const accentAlpha = dt === 0 ? 1 : 1 - Math.exp(-5.0 * dt);
+    const rimAlpha = dt === 0 ? 1 : 1 - Math.exp(-3.2 * dt);
+    this.travelerLight.color.lerp(_accentColor, accentAlpha);
+    this.rimLight.color.lerp(_accentColor, rimAlpha);
 
     if (!this.reducedMotion) {
       this.particles.position.y = Math.sin(this.elapsedSeconds * 0.18) * 0.25;

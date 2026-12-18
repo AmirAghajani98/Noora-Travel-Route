@@ -25,6 +25,7 @@ import {
 } from '@/components/site/SitePreferencesProvider';
 import {
   clearDiagnosticHandoff,
+  formatSignedDelta,
   loadDiagnosticHandoff,
   type DiagnosticBriefHandoff,
 } from '@/lib/diagnostic-data';
@@ -193,6 +194,8 @@ export default function ContactSection({
     focusPillar: FocusPillarId;
     message: string;
     readiness?: number;
+    benchmarkProfileLabel?: string;
+    overallDeltaFromMedian?: number;
   } | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
 
@@ -281,6 +284,8 @@ export default function ContactSection({
       focusPillar: effectivePillar,
       message: effectiveMessage.trim(),
       readiness: handoff?.overallReadiness,
+      benchmarkProfileLabel: handoff?.benchmarkProfileLabel,
+      overallDeltaFromMedian: handoff?.overallDeltaFromMedian,
     });
     setSubmittedRefCode(refCode);
     setCopiedReceipt(false);
@@ -296,6 +301,10 @@ export default function ContactSection({
       `Priority Station: ${getPillarDisplayLabel(submittedSnapshot.focusPillar, lang)}`,
       submittedSnapshot.readiness !== undefined
         ? `Diagnostic Readiness: ${submittedSnapshot.readiness}%`
+        : null,
+      submittedSnapshot.benchmarkProfileLabel &&
+      submittedSnapshot.overallDeltaFromMedian !== undefined
+        ? `Industry Benchmark: ${submittedSnapshot.benchmarkProfileLabel} (${formatSignedDelta(submittedSnapshot.overallDeltaFromMedian)} vs Peer Median)`
         : null,
       `Brief:\n${submittedSnapshot.message}`,
     ]
@@ -483,14 +492,27 @@ export default function ContactSection({
                     </p>
 
                     {submittedSnapshot.readiness !== undefined && (
-                      <div className="mt-5 rounded-xl border border-hairline bg-canvas-alt px-4 py-3 text-xs text-ink-secondary">
+                      <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-canvas-alt px-4 py-3 text-xs text-ink-secondary">
                         <span>{copy.diagnosticAttachedLabel}</span>
-                        <span className="mx-2 text-ink-muted/40" aria-hidden="true">
+                        <span className="text-ink-muted/40" aria-hidden="true">
                           ·
                         </span>
                         <span className="font-mono font-medium tabular-nums text-ink">
                           {copy.diagnosticReadinessPrefix} {submittedSnapshot.readiness}%
                         </span>
+                        {submittedSnapshot.overallDeltaFromMedian !== undefined && (
+                          <>
+                            <span className="text-ink-muted/40" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="tabular-nums text-ink">
+                              <span dir="ltr" className="font-mono font-medium">
+                                {formatSignedDelta(submittedSnapshot.overallDeltaFromMedian)}
+                              </span>{' '}
+                              <span className="text-ink-muted">{copy.diagnosticVsPeerLabel}</span>
+                            </span>
+                          </>
+                        )}
                       </div>
                     )}
 
@@ -565,6 +587,21 @@ export default function ContactSection({
                             <span className="font-mono tabular-nums text-ink">
                               {copy.diagnosticReadinessPrefix} {handoff.overallReadiness}%
                             </span>
+                            {handoff.overallDeltaFromMedian !== undefined && (
+                              <>
+                                <span className="text-ink-muted/40" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span dir="ltr" className="font-mono tabular-nums text-ink">
+                                  {formatSignedDelta(handoff.overallDeltaFromMedian)}
+                                </span>
+                                {handoff.benchmarkProfileLabel && (
+                                  <span className="text-ink-muted">
+                                    ({handoff.benchmarkProfileLabel})
+                                  </span>
+                                )}
+                              </>
+                            )}
                           </div>
                           <button
                             type="button"

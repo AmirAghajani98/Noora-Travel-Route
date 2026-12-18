@@ -9,6 +9,30 @@ import type { CaseStudy } from '@/lib/site-data';
 
 export type DiagnosticScore = 1 | 2 | 3 | 4;
 
+export type IndustryBenchmarkId =
+  | 'all'
+  | 'saas'
+  | 'fintech'
+  | 'ecommerce'
+  | 'industrial';
+
+export type BenchmarkStandingKind = 'above' | 'aligned' | 'below';
+
+export interface StageBenchmark {
+  readonly median: number;
+  readonly topQuartile: number;
+}
+
+export interface IndustryBenchmarkProfile {
+  readonly id: IndustryBenchmarkId;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly description: string;
+  readonly overallMedian: number;
+  readonly overallTopQuartile: number;
+  readonly stages: Readonly<Record<GrowthNodeId, StageBenchmark>>;
+}
+
 export interface DiagnosticOption {
   readonly score: DiagnosticScore;
   readonly tierLabel: string;
@@ -39,6 +63,12 @@ export interface StageScoreEntry {
   readonly statusLabel: string;
   readonly statusKind: 'constraint' | 'emerging' | 'stable';
   readonly insight: string;
+  readonly peerMedian: number;
+  readonly topQuartile: number;
+  readonly deltaFromMedian: number;
+  readonly deltaFromTopQuartile: number;
+  readonly standingKind: BenchmarkStandingKind;
+  readonly standingLabel: string;
 }
 
 export interface RoadmapPhase {
@@ -56,6 +86,15 @@ export interface DiagnosticEvaluation {
   readonly overallReadiness: number;
   readonly maturityBandLabel: string;
   readonly maturitySummary: string;
+  readonly benchmarkProfile: IndustryBenchmarkProfile;
+  readonly overallPeerMedian: number;
+  readonly overallTopQuartile: number;
+  readonly overallDeltaFromMedian: number;
+  readonly overallGapToTop: number;
+  readonly overallStandingKind: BenchmarkStandingKind;
+  readonly overallStandingLabel: string;
+  readonly aboveMedianCount: number;
+  readonly belowMedianCount: number;
   readonly primaryBottleneck: StageScoreEntry;
   readonly secondaryPriority: StageScoreEntry;
   readonly strongestPillar: StageScoreEntry;
@@ -72,6 +111,10 @@ export interface DiagnosticBriefHandoff {
   readonly secondaryStageId: GrowthNodeId;
   readonly generatedSummary: string;
   readonly createdAt: string;
+  readonly benchmarkProfileId?: IndustryBenchmarkId;
+  readonly benchmarkProfileLabel?: string;
+  readonly overallDeltaFromMedian?: number;
+  readonly primaryGapFromMedian?: number;
 }
 
 const DIAGNOSTIC_STORAGE_KEY = 'noorateam:diagnostic-handoff';
@@ -516,6 +559,172 @@ const QUESTIONS_EN: readonly DiagnosticQuestion[] = [
   },
 ];
 
+interface RawBenchmarkConfig {
+  readonly id: IndustryBenchmarkId;
+  readonly faLabel: string;
+  readonly faShortLabel: string;
+  readonly faDescription: string;
+  readonly enLabel: string;
+  readonly enShortLabel: string;
+  readonly enDescription: string;
+  readonly stages: Readonly<Record<GrowthNodeId, StageBenchmark>>;
+}
+
+// Illustrative reference peer baselines calibrated to the 25–100 maturity scale.
+const RAW_INDUSTRY_BENCHMARKS: readonly RawBenchmarkConfig[] = [
+  {
+    id: 'all',
+    faLabel: 'مرجع کل صنایع دیجیتال',
+    faShortLabel: 'همهٔ صنایع',
+    faDescription: 'میانگین مرجع سازمان‌های دیجیتال‌محور در حال رشد در هفت ایستگاه.',
+    enLabel: 'All-Industry Reference',
+    enShortLabel: 'All Industries',
+    enDescription: 'Cross-sector reference baseline across scaling digital-first organizations.',
+    stages: {
+      foundation: { median: 62, topQuartile: 84 },
+      presence: { median: 60, topQuartile: 82 },
+      connection: { median: 54, topQuartile: 78 },
+      conversion: { median: 58, topQuartile: 82 },
+      optimization: { median: 52, topQuartile: 76 },
+      expansion: { median: 50, topQuartile: 75 },
+      intelligence: { median: 46, topQuartile: 74 },
+    },
+  },
+  {
+    id: 'saas',
+    faLabel: 'محصولات B2B SaaS',
+    faShortLabel: 'B2B SaaS',
+    faDescription: 'الگوی مرجع تیم‌های نرم‌افزاری با تمرکز بر پذیرش کاربر، تبدیل و داده.',
+    enLabel: 'B2B SaaS & Software',
+    enShortLabel: 'B2B SaaS',
+    enDescription: 'Reference profile skewed toward product onboarding, funnel velocity, and telemetry.',
+    stages: {
+      foundation: { median: 72, topQuartile: 90 },
+      presence: { median: 62, topQuartile: 84 },
+      connection: { median: 58, topQuartile: 80 },
+      conversion: { median: 64, topQuartile: 86 },
+      optimization: { median: 58, topQuartile: 80 },
+      expansion: { median: 56, topQuartile: 78 },
+      intelligence: { median: 60, topQuartile: 85 },
+    },
+  },
+  {
+    id: 'fintech',
+    faLabel: 'فین‌تک و خدمات مالی',
+    faShortLabel: 'فین‌تک',
+    faDescription: 'الگوی مرجع کسب‌وکارهای مالی با حساسیت بالا روی زیرساخت، اعتماد و پایش.',
+    enLabel: 'Fintech & Payments',
+    enShortLabel: 'Fintech',
+    enDescription: 'Reference profile emphasizing resilient infrastructure, buyer trust, and governance.',
+    stages: {
+      foundation: { median: 76, topQuartile: 92 },
+      presence: { median: 66, topQuartile: 86 },
+      connection: { median: 62, topQuartile: 82 },
+      conversion: { median: 58, topQuartile: 80 },
+      optimization: { median: 64, topQuartile: 84 },
+      expansion: { median: 52, topQuartile: 76 },
+      intelligence: { median: 62, topQuartile: 86 },
+    },
+  },
+  {
+    id: 'ecommerce',
+    faLabel: 'فروشگاه و تجارت آنلاین',
+    faShortLabel: 'تجارت آنلاین',
+    faDescription: 'الگوی مرجع برندهای خرده‌فروشی دیجیتال با تمرکز بر تبدیل، تعامل و مقیاس.',
+    enLabel: 'E-Commerce & Retail',
+    enShortLabel: 'E-Commerce',
+    enDescription: 'Reference profile weighted toward storefront presence, conversion, and channel scale.',
+    stages: {
+      foundation: { median: 60, topQuartile: 82 },
+      presence: { median: 68, topQuartile: 88 },
+      connection: { median: 62, topQuartile: 84 },
+      conversion: { median: 68, topQuartile: 88 },
+      optimization: { median: 56, topQuartile: 78 },
+      expansion: { median: 60, topQuartile: 82 },
+      intelligence: { median: 48, topQuartile: 76 },
+    },
+  },
+  {
+    id: 'industrial',
+    faLabel: 'صنعتی و خدمات B2B',
+    faShortLabel: 'صنعتی B2B',
+    faDescription: 'الگوی مرجع تولیدکنندگان و شرکت‌های B2B در مسیر دیجیتالی‌سازی فروش.',
+    enLabel: 'Industrial & B2B Services',
+    enShortLabel: 'Industrial B2B',
+    enDescription: 'Reference profile for B2B manufacturers and service firms modernizing digital demand.',
+    stages: {
+      foundation: { median: 54, topQuartile: 78 },
+      presence: { median: 50, topQuartile: 76 },
+      connection: { median: 46, topQuartile: 72 },
+      conversion: { median: 48, topQuartile: 74 },
+      optimization: { median: 58, topQuartile: 80 },
+      expansion: { median: 48, topQuartile: 72 },
+      intelligence: { median: 38, topQuartile: 68 },
+    },
+  },
+];
+
+const VALID_BENCHMARK_IDS = new Set<IndustryBenchmarkId>(
+  RAW_INDUSTRY_BENCHMARKS.map((item) => item.id),
+);
+
+function averageStageMetric(
+  stages: Readonly<Record<GrowthNodeId, StageBenchmark>>,
+  field: 'median' | 'topQuartile',
+): number {
+  const values = GROWTH_NODES.map((node) => stages[node.id][field]);
+  return Math.round(values.reduce((sum, val) => sum + val, 0) / values.length);
+}
+
+export function getIndustryBenchmarks(lang: SiteLang): readonly IndustryBenchmarkProfile[] {
+  const isEn = lang === 'en';
+  return RAW_INDUSTRY_BENCHMARKS.map((cfg) => ({
+    id: cfg.id,
+    label: isEn ? cfg.enLabel : cfg.faLabel,
+    shortLabel: isEn ? cfg.enShortLabel : cfg.faShortLabel,
+    description: isEn ? cfg.enDescription : cfg.faDescription,
+    overallMedian: averageStageMetric(cfg.stages, 'median'),
+    overallTopQuartile: averageStageMetric(cfg.stages, 'topQuartile'),
+    stages: cfg.stages,
+  }));
+}
+
+export function getIndustryBenchmarkById(
+  id: IndustryBenchmarkId,
+  lang: SiteLang,
+): IndustryBenchmarkProfile {
+  const profiles = getIndustryBenchmarks(lang);
+  return profiles.find((p) => p.id === id) ?? profiles[0];
+}
+
+export function formatSignedDelta(delta: number): string {
+  if (delta > 0) return `+${delta}%`;
+  if (delta < 0) return `−${Math.abs(delta)}%`;
+  return '±0%';
+}
+
+function resolveStanding(
+  delta: number,
+  isEn: boolean,
+): { kind: BenchmarkStandingKind; label: string } {
+  if (delta >= 4) {
+    return {
+      kind: 'above',
+      label: isEn ? 'Above Peer' : 'بالاتر از میانگین',
+    };
+  }
+  if (delta <= -4) {
+    return {
+      kind: 'below',
+      label: isEn ? 'Below Peer' : 'پایین‌تر از میانگین',
+    };
+  }
+  return {
+    kind: 'aligned',
+    label: isEn ? 'On Peer' : 'هم‌سطح میانگین',
+  };
+}
+
 export function getDiagnosticQuestions(lang: SiteLang): readonly DiagnosticQuestion[] {
   return lang === 'en' ? QUESTIONS_EN : QUESTIONS_FA;
 }
@@ -523,15 +732,16 @@ export function getDiagnosticQuestions(lang: SiteLang): readonly DiagnosticQuest
 export function evaluateDiagnostic(
   answers: Readonly<Partial<Record<GrowthNodeId, DiagnosticScore>>>,
   lang: SiteLang,
+  benchmarkProfileId: IndustryBenchmarkId = 'all',
 ): DiagnosticEvaluation {
   const questions = getDiagnosticQuestions(lang);
   const serviceDetails = getLocalizedServiceDetails(lang);
+  const benchmarkProfile = getIndustryBenchmarkById(benchmarkProfileId, lang);
   const isEn = lang === 'en';
 
   const stageScores: StageScoreEntry[] = questions.map((q) => {
     const rawScore = answers[q.nodeId] ?? 2;
-    const percentage = Math.round(((rawScore - 1) / 3) * 100);
-    const clampedPct = Math.max(18, Math.min(100, rawScore * 25));
+    const scorePct = Math.max(25, Math.min(100, rawScore * 25));
     const statusKind: StageScoreEntry['statusKind'] =
       rawScore <= 2 ? 'constraint' : rawScore === 3 ? 'emerging' : 'stable';
 
@@ -547,6 +757,11 @@ export function evaluateDiagnostic(
           ? 'در حال تثبیت'
           : 'پایدار و آماده';
 
+    const stageBench = benchmarkProfile.stages[q.nodeId];
+    const deltaFromMedian = scorePct - stageBench.median;
+    const deltaFromTopQuartile = scorePct - stageBench.topQuartile;
+    const standing = resolveStanding(deltaFromMedian, isEn);
+
     const nodeCopy = getGrowthNodeCopy(q.nodeId, lang);
     const insight =
       rawScore <= 2
@@ -559,21 +774,34 @@ export function evaluateDiagnostic(
             ? `${nodeCopy.label} operates as a reliable strength supporting downstream scale.`
             : `رکن «${nodeCopy.label}» به عنوان یک مزیت پایدار از مراحل بعدی پشتیبانی می‌کند.`;
 
-    void percentage;
     return {
       nodeId: q.nodeId,
       stageNumber: q.stageNumber,
       label: nodeCopy.label,
       score: rawScore,
-      percentage: clampedPct,
+      percentage: scorePct,
       statusLabel,
       statusKind,
       insight,
+      peerMedian: stageBench.median,
+      topQuartile: stageBench.topQuartile,
+      deltaFromMedian,
+      deltaFromTopQuartile,
+      standingKind: standing.kind,
+      standingLabel: standing.label,
     };
   });
 
   const totalPoints = stageScores.reduce((sum, s) => sum + s.score, 0);
   const overallReadiness = Math.round((totalPoints / (stageScores.length * 4)) * 100);
+  const overallPeerMedian = benchmarkProfile.overallMedian;
+  const overallTopQuartile = benchmarkProfile.overallTopQuartile;
+  const overallDeltaFromMedian = overallReadiness - overallPeerMedian;
+  const overallGapToTop = overallReadiness - overallTopQuartile;
+  const overallStanding = resolveStanding(overallDeltaFromMedian, isEn);
+
+  const aboveMedianCount = stageScores.filter((s) => s.deltaFromMedian >= 0).length;
+  const belowMedianCount = stageScores.length - aboveMedianCount;
 
   let maturityBandLabel: string;
   let maturitySummary: string;
@@ -600,9 +828,10 @@ export function evaluateDiagnostic(
       : 'تمامی هفت رکن از بلوغ بالایی برخوردارند و اولویت اصلی، حفظ کارایی و توسعهٔ هوشمند بازارهای جدید است.';
   }
 
-  // Sort by lowest score first, breaking ties by earlier structural stage order (upstream first)
+  // Sort by lowest score first, breaking ties by largest negative gap vs peer median, then upstream stage order
   const prioritized = [...stageScores].sort((a, b) => {
     if (a.score !== b.score) return a.score - b.score;
+    if (a.deltaFromMedian !== b.deltaFromMedian) return a.deltaFromMedian - b.deltaFromMedian;
     return (
       GROWTH_NODE_MAP[a.nodeId].stageIndex - GROWTH_NODE_MAP[b.nodeId].stageIndex
     );
@@ -610,7 +839,10 @@ export function evaluateDiagnostic(
 
   const primaryBottleneck = prioritized[0];
   const secondaryPriority = prioritized[1];
-  const strongestPillar = [...stageScores].sort((a, b) => b.score - a.score)[0];
+  const strongestPillar = [...stageScores].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.deltaFromMedian - a.deltaFromMedian;
+  })[0];
 
   // Phase 3 focus: either Intelligence (if not already top 2) or the third lowest stage
   const thirdPriority =
@@ -681,13 +913,22 @@ export function evaluateDiagnostic(
   const matchedCaseStudies = scoredStudies.slice(0, 2).map((item) => item.study);
 
   const executiveBriefDraft = isEn
-    ? `NOORATEAM 7-Stage Diagnostic Summary (${overallReadiness}% Readiness · ${maturityBandLabel}):\n- Primary Priority: ${primaryBottleneck.stageNumber} ${primaryBottleneck.label} (${primaryBottleneck.percentage}%)\n- Secondary Focus: ${secondaryPriority.stageNumber} ${secondaryPriority.label} (${secondaryPriority.percentage}%)\n- Strongest Pillar: ${strongestPillar.stageNumber} ${strongestPillar.label} (${strongestPillar.percentage}%)\nGoal: Address the priority bottleneck across Phase 1–2 and align our growth system.`
-    : `خلاصهٔ ارزیابی هفت‌مرحله‌ای نوراتیم (آمادگی کل: ${overallReadiness}٪ · ${maturityBandLabel}):\n- اولویت اول (گلوگاه اصلی): ${primaryBottleneck.stageNumber} ${primaryBottleneck.label} (${primaryBottleneck.percentage}٪)\n- اولویت دوم: ${secondaryPriority.stageNumber} ${secondaryPriority.label} (${secondaryPriority.percentage}٪)\n- پایدارترین رکن: ${strongestPillar.stageNumber} ${strongestPillar.label} (${strongestPillar.percentage}٪)\nهدف: رفع گلوگاه اولویت اول و یکپارچه‌سازی مسیر رشد در فازهای ۱ و ۲.`;
+    ? `NOORATEAM 7-Stage Diagnostic Summary (${overallReadiness}% Readiness · ${maturityBandLabel}):\n- Benchmark Profile: ${benchmarkProfile.label} (${formatSignedDelta(overallDeltaFromMedian)} vs Peer Median ${overallPeerMedian}%, ${formatSignedDelta(overallGapToTop)} vs Top 25% ${overallTopQuartile}%)\n- Primary Priority: ${primaryBottleneck.stageNumber} ${primaryBottleneck.label} (${primaryBottleneck.percentage}% · ${formatSignedDelta(primaryBottleneck.deltaFromMedian)} vs peer)\n- Secondary Focus: ${secondaryPriority.stageNumber} ${secondaryPriority.label} (${secondaryPriority.percentage}% · ${formatSignedDelta(secondaryPriority.deltaFromMedian)} vs peer)\n- Strongest Pillar: ${strongestPillar.stageNumber} ${strongestPillar.label} (${strongestPillar.percentage}%)\nGoal: Close the priority benchmark gap across Phase 1–2 and align our growth system.`
+    : `خلاصهٔ ارزیابی هفت‌مرحله‌ای نوراتیم (آمادگی کل: ${overallReadiness}٪ · ${maturityBandLabel}):\n- پروفایل مقایسه: ${benchmarkProfile.label} (${formatSignedDelta(overallDeltaFromMedian)} نسبت به میانگین ${overallPeerMedian}٪ · ${formatSignedDelta(overallGapToTop)} نسبت به ۲۵٪ برتر ${overallTopQuartile}٪)\n- اولویت اول (گلوگاه اصلی): ${primaryBottleneck.stageNumber} ${primaryBottleneck.label} (${primaryBottleneck.percentage}٪ · ${formatSignedDelta(primaryBottleneck.deltaFromMedian)} نسبت به هم‌تایان)\n- اولویت دوم: ${secondaryPriority.stageNumber} ${secondaryPriority.label} (${secondaryPriority.percentage}٪ · ${formatSignedDelta(secondaryPriority.deltaFromMedian)} نسبت به هم‌تایان)\n- پایدارترین رکن: ${strongestPillar.stageNumber} ${strongestPillar.label} (${strongestPillar.percentage}٪)\nهدف: جبران شکاف اولویت اول نسبت به مرجع صنعت و یکپارچه‌سازی مسیر رشد در فازهای ۱ و ۲.`;
 
   return {
     overallReadiness,
     maturityBandLabel,
     maturitySummary,
+    benchmarkProfile,
+    overallPeerMedian,
+    overallTopQuartile,
+    overallDeltaFromMedian,
+    overallGapToTop,
+    overallStandingKind: overallStanding.kind,
+    overallStandingLabel: overallStanding.label,
+    aboveMedianCount,
+    belowMedianCount,
     primaryBottleneck,
     secondaryPriority,
     strongestPillar,
@@ -708,6 +949,10 @@ export function saveDiagnosticHandoff(evaluation: DiagnosticEvaluation): void {
       secondaryStageId: evaluation.secondaryPriority.nodeId,
       generatedSummary: evaluation.executiveBriefDraft,
       createdAt: new Date().toISOString(),
+      benchmarkProfileId: evaluation.benchmarkProfile.id,
+      benchmarkProfileLabel: evaluation.benchmarkProfile.label,
+      overallDeltaFromMedian: evaluation.overallDeltaFromMedian,
+      primaryGapFromMedian: evaluation.primaryBottleneck.deltaFromMedian,
     };
     window.sessionStorage.setItem(DIAGNOSTIC_STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -741,6 +986,22 @@ export function loadDiagnosticHandoff(): DiagnosticBriefHandoff | null {
           : parsed.primaryStageId,
       generatedSummary: parsed.generatedSummary,
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : '',
+      benchmarkProfileId:
+        parsed.benchmarkProfileId && VALID_BENCHMARK_IDS.has(parsed.benchmarkProfileId)
+          ? parsed.benchmarkProfileId
+          : undefined,
+      benchmarkProfileLabel:
+        typeof parsed.benchmarkProfileLabel === 'string'
+          ? parsed.benchmarkProfileLabel
+          : undefined,
+      overallDeltaFromMedian:
+        typeof parsed.overallDeltaFromMedian === 'number'
+          ? parsed.overallDeltaFromMedian
+          : undefined,
+      primaryGapFromMedian:
+        typeof parsed.primaryGapFromMedian === 'number'
+          ? parsed.primaryGapFromMedian
+          : undefined,
     };
   } catch {
     return null;
