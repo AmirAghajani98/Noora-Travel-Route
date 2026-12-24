@@ -18,6 +18,7 @@ import {
   GROWTH_NODES,
   type GrowthNodeId,
 } from '@/components/growth-network/config/growth-nodes';
+import BrandLogo from '@/components/site/BrandLogo';
 import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
 import {
   getGrowthNodeCopy,
@@ -144,8 +145,11 @@ export default function JourneyOverlay({
               className="pointer-events-auto max-w-lg"
             >
               <p className="flex items-center gap-2 text-xs font-medium text-ink-muted">
-                <span className="font-latin tracking-[0.14em] text-ink-secondary" dir="ltr">
-                  NOORATEAM
+                <span className="inline-flex items-center gap-1.5" dir="ltr">
+                  <BrandLogo variant="mark" alt="" className="h-[13px]" />
+                  <span className="font-latin tracking-[0.14em] text-ink-secondary">
+                    NOORATEAM
+                  </span>
                 </span>
                 <span className="text-ink/25" aria-hidden="true">
                   ·

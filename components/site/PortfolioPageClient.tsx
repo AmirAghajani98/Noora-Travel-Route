@@ -70,14 +70,14 @@ export default function PortfolioPageClient() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href="/diagnostic"
-              className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
             >
               <span>{pageCopy.diagnosticBtn}</span>
               <ActionArrow className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/contact"
-              className="btn-secondary-noora inline-flex min-h-11 items-center px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="btn-secondary-noora inline-flex min-h-11 items-center px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
             >
               {pageCopy.ctaBtn}
             </Link>

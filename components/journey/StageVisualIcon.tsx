@@ -51,7 +51,7 @@ export default function StageVisualIcon({
   if (imageSrc && !imageError) {
     return (
       <span
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-slate-900/15 bg-[#0C142B] p-1 dark:border-white/[0.12] ${dim.box} ${className}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-[#0F172A]/12 bg-[#131C31] p-1 dark:border-[#2A3856] ${dim.box} ${className}`}
       >
         <span className="relative h-full w-full">
           <Image
@@ -70,7 +70,7 @@ export default function StageVisualIcon({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center border border-slate-900/15 bg-[#0C142B] text-[#CBD5E1] transition-colors dark:border-white/[0.12] ${dim.box} ${className}`}
+      className={`flex shrink-0 items-center justify-center border border-[#0F172A]/12 bg-[#131C31] text-[#CBD5E1] transition-colors dark:border-[#2A3856] ${dim.box} ${className}`}
     >
       <FallbackIcon className={dim.icon} aria-hidden="true" />
     </span>

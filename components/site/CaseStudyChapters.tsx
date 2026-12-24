@@ -87,9 +87,9 @@ export default function CaseStudyChapters({
           aria-selected={activeTab === 'all'}
           aria-controls="chapter-panel"
           onClick={() => handleSelectTab('all')}
-          className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
+          className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
             activeTab === 'all'
-              ? 'bg-surface text-ink shadow-xs dark:bg-[#172242] dark:shadow-none'
+              ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
@@ -107,9 +107,9 @@ export default function CaseStudyChapters({
               aria-selected={isSelected}
               aria-controls="chapter-panel"
               onClick={() => handleSelectTab(chapter.id)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
                 isSelected
-                  ? 'bg-surface text-ink shadow-xs dark:bg-[#172242] dark:shadow-none'
+                  ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
@@ -193,7 +193,7 @@ export default function CaseStudyChapters({
                       const prev = chapters[(idx - 1 + chapters.length) % chapters.length];
                       handleSelectTab(prev.id);
                     }}
-                    className="text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap touch-manipulation cursor-pointer"
+                    className="text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap touch-manipulation cursor-pointer"
                   >
                     {copy.prevChapter}
                   </button>
@@ -207,7 +207,7 @@ export default function CaseStudyChapters({
                       const next = chapters[(idx + 1) % chapters.length];
                       handleSelectTab(next.id);
                     }}
-                    className="font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap touch-manipulation cursor-pointer"
+                    className="font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap touch-manipulation cursor-pointer"
                   >
                     {copy.nextChapter}
                   </button>

@@ -25,12 +25,12 @@ const _pulseMatrix = new THREE.Matrix4();
 const _pulseScale = new THREE.Vector3();
 const _pulseQuat = new THREE.Quaternion();
 
-const _darkLineColor = new THREE.Color(0xe2e8f0);
-const _lightLineColor = new THREE.Color(0x475569);
-const _darkPulseColor = new THREE.Color(GROWTH_COLORS.cyanHex);
-const _lightPulseColor = new THREE.Color(0x6d28d9);
-const _targetCyanColor = new THREE.Color(GROWTH_COLORS.cyanHex);
-const _lightCyanColor = new THREE.Color(0x0284c7);
+const _darkLineColor = new THREE.Color(0x64748b);
+const _lightLineColor = new THREE.Color(0x74849b);
+const _darkPulseColor = new THREE.Color(GROWTH_COLORS.secondaryCyanBrightHex);
+const _lightPulseColor = new THREE.Color(GROWTH_COLORS.primaryBlueHex);
+const _targetCyanColor = new THREE.Color(GROWTH_COLORS.secondaryCyanBrightHex);
+const _lightCyanColor = new THREE.Color(GROWTH_COLORS.secondaryCyanHex);
 
 interface EdgeRuntime {
   readonly config: NetworkEdgeConfig;
@@ -65,22 +65,26 @@ export interface NetworkConnectionsHandle {
 function accentToHex(accent: NetworkEdgeConfig['accent']): number {
   switch (accent) {
     case 'cyan':
-      return GROWTH_COLORS.cyanHex;
-    case 'blue':
-      return GROWTH_COLORS.blueHex;
+      return GROWTH_COLORS.secondaryCyanBrightHex;
+    case 'spark':
+      return GROWTH_COLORS.sparkOrangeHex;
+    case 'violet':
+      return GROWTH_COLORS.aiVioletHex;
     default:
-      return GROWTH_COLORS.violetHex;
+      return GROWTH_COLORS.primaryBlueBrightHex;
   }
 }
 
 function accentToLightHex(accent: NetworkEdgeConfig['accent']): number {
   switch (accent) {
     case 'cyan':
-      return 0x0284c7;
-    case 'blue':
-      return 0x2563eb;
+      return GROWTH_COLORS.secondaryCyanHex;
+    case 'spark':
+      return GROWTH_COLORS.sparkOrangeLightHex;
+    case 'violet':
+      return GROWTH_COLORS.aiVioletLightHex;
     default:
-      return 0x6d28d9;
+      return GROWTH_COLORS.primaryBlueHex;
   }
 }
 
@@ -145,6 +149,9 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
 
   const edges: EdgeRuntime[] = [];
   let isLightBlendingActive = false;
+  let wasFullyHidden = false;
+  let lastThemeBlend = -1;
+  let lastStaticSignature = '';
 
   for (let i = 0; i < NETWORK_EDGES.length; i++) {
     const config = NETWORK_EDGES[i];
@@ -242,6 +249,7 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
       lightBlend = 0,
     ) {
       const ecosystemBlend = smoothstep(0.9, 1.0, progress);
+      const themeDirty = Math.abs(lightBlend - lastThemeBlend) > 0.0004;
 
       const wantLightBlending = lightBlend > 0.5;
       if (wantLightBlending !== isLightBlendingActive) {
@@ -255,7 +263,40 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
         pulseMat.needsUpdate = true;
       }
 
-      pulseMat.color.copy(_darkPulseColor).lerp(_lightPulseColor, lightBlend);
+      if (themeDirty) {
+        lastThemeBlend = lightBlend;
+        pulseMat.color.copy(_darkPulseColor).lerp(_lightPulseColor, lightBlend);
+      }
+
+      // Fast-path: skip rebuilding or uploading any GPU buffers while all edges are hidden
+      if (progress <= 0.005) {
+        if (!wasFullyHidden) {
+          wasFullyHidden = true;
+          pulseInstanced.visible = false;
+          for (let i = 0; i < edges.length; i++) {
+            edges[i].tubeMesh.visible = false;
+            edges[i].line.visible = false;
+            _pulseScale.set(0, 0, 0);
+            _pulseMatrix.compose(_start.set(0, 0, -999), _pulseQuat, _pulseScale);
+            pulseInstanced.setMatrixAt(i, _pulseMatrix);
+          }
+          pulseInstanced.instanceMatrix.needsUpdate = true;
+          lastStaticSignature = '';
+        }
+        return;
+      }
+      wasFullyHidden = false;
+      pulseInstanced.visible = true;
+
+      const staticSig = reducedMotion
+        ? `${progress.toFixed(4)}|${activeNodeId ?? ''}|${lightBlend.toFixed(3)}|${spreadScaleX.toFixed(2)}|${spreadScaleY.toFixed(2)}|${spreadScaleZ.toFixed(2)}`
+        : '';
+      if (reducedMotion && staticSig === lastStaticSignature) {
+        return;
+      }
+      lastStaticSignature = staticSig;
+
+      let anyPulseUpdated = false;
 
       for (let i = 0; i < edges.length; i++) {
         const runtime = edges[i];
@@ -396,14 +437,18 @@ export function createNetworkConnections(): NetworkConnectionsHandle {
           _pulseScale.set(s, s, s);
           _pulseMatrix.compose(_point, _pulseQuat, _pulseScale);
           pulseInstanced.setMatrixAt(i, _pulseMatrix);
+          anyPulseUpdated = true;
         } else {
           _pulseScale.set(0, 0, 0);
           _pulseMatrix.compose(_start.set(0, 0, -999), _pulseQuat, _pulseScale);
           pulseInstanced.setMatrixAt(i, _pulseMatrix);
+          anyPulseUpdated = true;
         }
       }
 
-      pulseInstanced.instanceMatrix.needsUpdate = true;
+      if (anyPulseUpdated) {
+        pulseInstanced.instanceMatrix.needsUpdate = true;
+      }
     },
     dispose() {
       for (let i = 0; i < edges.length; i++) {

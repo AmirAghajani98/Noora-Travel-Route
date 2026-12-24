@@ -22,10 +22,10 @@ const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex h-full w-full items-center justify-center bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18]"
+      className="flex h-full w-full items-center justify-center bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]"
       aria-busy="true"
     >
-      <div className="h-12 w-12 animate-spin rounded-full border border-slate-900/10 border-t-accent dark:border-white/[0.1]" />
+      <div className="h-12 w-12 animate-spin rounded-full border border-[#74849B]/35 border-t-accent dark:border-[#64748B]/45" />
     </div>
   ),
 });
@@ -889,8 +889,8 @@ export default function JourneySection() {
       aria-label={UI_COPY[lang].journey.sectionAria}
       className={
         reducedMotion
-          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18]'
-          : 'relative h-[520vh] w-full bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18] md:h-[620vh]'
+          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]'
+          : 'relative h-[520vh] w-full bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120] md:h-[620vh]'
       }
     >
       <div

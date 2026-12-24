@@ -1,6 +1,7 @@
 import JourneySection from '@/components/journey/JourneySection';
 import CapabilitiesOverview from '@/components/site/CapabilitiesOverview';
 import ContactSection from '@/components/site/ContactSection';
+import DiagnosticCtaBanner from '@/components/site/DiagnosticCtaBanner';
 import HomeWhySection from '@/components/site/HomeWhySection';
 import PortfolioPreviewSection from '@/components/site/PortfolioPreviewSection';
 import SiteFooter from '@/components/site/SiteFooter';
@@ -23,6 +24,9 @@ export default function HomePage() {
 
         {/* Why NOORATEAM: Asymmetric Architectural Split with Hairline Dividers */}
         <HomeWhySection />
+
+        {/* 7-Stage Diagnostic Discovery & Lead Funnel Banner */}
+        <DiagnosticCtaBanner />
 
         {/* Final Call to Action & Context-Aware Strategy Consultation */}
         <ContactSection />

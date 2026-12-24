@@ -4,7 +4,7 @@ import {
   type GrowthNodeId,
   type Vec3Tuple,
 } from '@/components/growth-network/config/growth-nodes';
-import { GROWTH_COLORS } from '@/components/growth-network/config/scene-settings';
+import { GROWTH_COLORS, NODE_BRAND_HEX } from '@/components/growth-network/config/scene-settings';
 
 export type JourneyStageKind = 'hero' | 'pathway' | 'growth-node' | 'ecosystem' | 'destination';
 
@@ -69,10 +69,7 @@ export const JOURNEY_PATH_POINTS: readonly Vec3Tuple[] = [
 ];
 
 function accentHexForNode(nodeId: GrowthNodeId): number {
-  const accent = GROWTH_NODE_MAP[nodeId].accent;
-  if (accent === 'cyan') return GROWTH_COLORS.cyanHex;
-  if (accent === 'blue') return GROWTH_COLORS.blueHex;
-  return GROWTH_COLORS.violetHex;
+  return NODE_BRAND_HEX[nodeId];
 }
 
 /**
@@ -211,7 +208,7 @@ export const JOURNEY_STAGES: readonly JourneyStageDescriptor[] = [
     start: 0.0,
     end: 0.09,
     focusProgress: 0.0,
-    accentHex: GROWTH_COLORS.violetHex,
+    accentHex: GROWTH_COLORS.primaryIndigoHex,
   },
   {
     id: 'pathway',
@@ -224,7 +221,7 @@ export const JOURNEY_STAGES: readonly JourneyStageDescriptor[] = [
     start: 0.09,
     end: 0.16,
     focusProgress: 0.125,
-    accentHex: GROWTH_COLORS.blueHex,
+    accentHex: GROWTH_COLORS.secondaryCyanHex,
   },
   ...GROWTH_NODES.map((node) => {
     const lm = JOURNEY_LANDMARK_MAP[node.id];
@@ -253,7 +250,7 @@ export const JOURNEY_STAGES: readonly JourneyStageDescriptor[] = [
     start: 0.79,
     end: 0.92,
     focusProgress: 0.865,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: GROWTH_COLORS.primaryBlueBrightHex,
   },
   {
     id: 'destination',
@@ -266,7 +263,7 @@ export const JOURNEY_STAGES: readonly JourneyStageDescriptor[] = [
     start: 0.92,
     end: 1.0,
     focusProgress: 0.97,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: GROWTH_COLORS.aiVioletHex,
   },
 ];
 
@@ -281,7 +278,7 @@ export const CAMERA_KEYFRAMES: readonly JourneyCameraKeyframe[] = [
     position: { x: 0.0, y: 0.95, z: 27.6 },
     target: { x: 0.0, y: 0.65, z: 4.0 },
     fovOffset: 0,
-    accentHex: GROWTH_COLORS.violetHex,
+    accentHex: GROWTH_COLORS.primaryIndigoHex,
     fogDensity: 0.0155,
     stageId: 'hero',
   },
@@ -291,77 +288,77 @@ export const CAMERA_KEYFRAMES: readonly JourneyCameraKeyframe[] = [
     position: { x: -0.3, y: 1.2, z: 10.6 },
     target: { x: -1.35, y: 1.05, z: -8.0 },
     fovOffset: 2.0,
-    accentHex: GROWTH_COLORS.blueHex,
+    accentHex: GROWTH_COLORS.secondaryCyanHex,
     fogDensity: 0.0165,
     stageId: 'pathway',
   },
-  // 0.205 — Stage 01: Foundation
+  // 0.205 — Stage 01: Foundation (Primary Indigo)
   {
     progress: 0.205,
     position: { x: -0.15, y: 1.95, z: -2.3 },
     target: { x: -2.55, y: 1.15, z: -10.4 },
     fovOffset: 0.5,
-    accentHex: GROWTH_COLORS.violetHex,
+    accentHex: NODE_BRAND_HEX.foundation,
     fogDensity: 0.017,
     stageId: 'foundation',
   },
-  // 0.295 — Stage 02: Presence
+  // 0.295 — Stage 02: Presence (Primary Blue)
   {
     progress: 0.295,
     position: { x: 0.3, y: 3.15, z: -16.3 },
     target: { x: 2.45, y: 2.45, z: -24.4 },
     fovOffset: 1.0,
-    accentHex: GROWTH_COLORS.blueHex,
+    accentHex: NODE_BRAND_HEX.presence,
     fogDensity: 0.017,
     stageId: 'presence',
   },
-  // 0.385 — Stage 03: Connection
+  // 0.385 — Stage 03: Connection (Automation Cyan)
   {
     progress: 0.385,
     position: { x: -0.15, y: 4.45, z: -30.4 },
     target: { x: -2.25, y: 3.75, z: -38.4 },
     fovOffset: 0.5,
-    accentHex: GROWTH_COLORS.violetHex,
+    accentHex: NODE_BRAND_HEX.connection,
     fogDensity: 0.017,
     stageId: 'connection',
   },
-  // 0.475 — Stage 04: Conversion
+  // 0.475 — Stage 04: Conversion (Spark Orange)
   {
     progress: 0.475,
     position: { x: -0.75, y: 5.7, z: -44.6 },
     target: { x: 0.7, y: 5.0, z: -52.3 },
     fovOffset: -0.5,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: NODE_BRAND_HEX.conversion,
     fogDensity: 0.016,
     stageId: 'conversion',
   },
-  // 0.565 — Stage 05: Optimization
+  // 0.565 — Stage 05: Optimization (Secondary Cyan)
   {
     progress: 0.565,
     position: { x: 0.4, y: 6.95, z: -58.5 },
     target: { x: 2.55, y: 6.25, z: -66.3 },
     fovOffset: 0.5,
-    accentHex: GROWTH_COLORS.blueHex,
+    accentHex: NODE_BRAND_HEX.optimization,
     fogDensity: 0.0165,
     stageId: 'optimization',
   },
-  // 0.655 — Stage 06: Expansion
+  // 0.655 — Stage 06: Expansion (Primary Blue)
   {
     progress: 0.655,
     position: { x: 0.1, y: 8.2, z: -72.5 },
     target: { x: -2.1, y: 7.5, z: -80.3 },
     fovOffset: 1.2,
-    accentHex: GROWTH_COLORS.violetHex,
+    accentHex: NODE_BRAND_HEX.expansion,
     fogDensity: 0.016,
     stageId: 'expansion',
   },
-  // 0.745 — Stage 07: Intelligence
+  // 0.745 — Stage 07: Intelligence (AI Violet)
   {
     progress: 0.745,
     position: { x: -0.45, y: 9.45, z: -86.5 },
     target: { x: 1.65, y: 8.75, z: -94.4 },
     fovOffset: 0.5,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: NODE_BRAND_HEX.intelligence,
     fogDensity: 0.014,
     stageId: 'intelligence',
   },
@@ -371,7 +368,7 @@ export const CAMERA_KEYFRAMES: readonly JourneyCameraKeyframe[] = [
     position: { x: 0.0, y: 10.1, z: -94.6 },
     target: { x: 0.0, y: 9.6, z: -108.0 },
     fovOffset: 0.0,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: GROWTH_COLORS.primaryBlueBrightHex,
     fogDensity: 0.0105,
     stageId: 'ecosystem',
   },
@@ -381,7 +378,7 @@ export const CAMERA_KEYFRAMES: readonly JourneyCameraKeyframe[] = [
     position: { x: 0.0, y: 10.7, z: -92.8 },
     target: { x: 0.0, y: 9.55, z: -108.0 },
     fovOffset: -1.0,
-    accentHex: GROWTH_COLORS.cyanHex,
+    accentHex: GROWTH_COLORS.aiVioletHex,
     fogDensity: 0.0095,
     stageId: 'destination',
   },

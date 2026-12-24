@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Copy,
+  Share2,
   X,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -198,6 +199,7 @@ export default function ContactSection({
     overallDeltaFromMedian?: number;
   } | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
+  const [sharedReceipt, setSharedReceipt] = useState(false);
 
   const prefersReduced = useReducedMotion();
   const shouldAnimateEntrance = !embedded && !prefersReduced;
@@ -289,32 +291,86 @@ export default function ContactSection({
     });
     setSubmittedRefCode(refCode);
     setCopiedReceipt(false);
+    setSharedReceipt(false);
+  };
+
+  const buildReceiptSummary = () => {
+    if (!submittedSnapshot || !submittedRefCode) return '';
+    const isEn = lang === 'en';
+    const stationLabel = getPillarDisplayLabel(submittedSnapshot.focusPillar, lang);
+    const lines = isEn
+      ? [
+          `NOORATEAM Consultation Request`,
+          `Reference: ${submittedRefCode}`,
+          `Name: ${submittedSnapshot.name}`,
+          `Email: ${submittedSnapshot.email}`,
+          submittedSnapshot.company ? `Organization: ${submittedSnapshot.company}` : null,
+          `Priority Station: ${stationLabel}`,
+          submittedSnapshot.readiness !== undefined
+            ? `Diagnostic Readiness: ${submittedSnapshot.readiness}%`
+            : null,
+          submittedSnapshot.benchmarkProfileLabel &&
+          submittedSnapshot.overallDeltaFromMedian !== undefined
+            ? `Industry Benchmark: ${submittedSnapshot.benchmarkProfileLabel} (${formatSignedDelta(submittedSnapshot.overallDeltaFromMedian)} vs Peer Median)`
+            : null,
+          `Brief:\n${submittedSnapshot.message}`,
+        ]
+      : [
+          `درخواست مشاوره نوراتیم`,
+          `کد پیگیری: ${submittedRefCode}`,
+          `نام: ${submittedSnapshot.name}`,
+          `ایمیل: ${submittedSnapshot.email}`,
+          submittedSnapshot.company ? `سازمان: ${submittedSnapshot.company}` : null,
+          `ایستگاه اولویت‌دار: ${stationLabel}`,
+          submittedSnapshot.readiness !== undefined
+            ? `امتیاز آمادگی عارضه‌یابی: ${submittedSnapshot.readiness}%`
+            : null,
+          submittedSnapshot.benchmarkProfileLabel &&
+          submittedSnapshot.overallDeltaFromMedian !== undefined
+            ? `مرجع صنعت: ${submittedSnapshot.benchmarkProfileLabel} (${formatSignedDelta(submittedSnapshot.overallDeltaFromMedian)} نسبت به میانگین)`
+            : null,
+          `شرح درخواست:\n${submittedSnapshot.message}`,
+        ];
+    return lines.filter(Boolean).join('\n');
   };
 
   const handleCopyReceipt = async () => {
-    if (!submittedSnapshot || !submittedRefCode) return;
-    const summaryText = [
-      `Reference: ${submittedRefCode}`,
-      `Name: ${submittedSnapshot.name}`,
-      `Email: ${submittedSnapshot.email}`,
-      submittedSnapshot.company ? `Organization: ${submittedSnapshot.company}` : null,
-      `Priority Station: ${getPillarDisplayLabel(submittedSnapshot.focusPillar, lang)}`,
-      submittedSnapshot.readiness !== undefined
-        ? `Diagnostic Readiness: ${submittedSnapshot.readiness}%`
-        : null,
-      submittedSnapshot.benchmarkProfileLabel &&
-      submittedSnapshot.overallDeltaFromMedian !== undefined
-        ? `Industry Benchmark: ${submittedSnapshot.benchmarkProfileLabel} (${formatSignedDelta(submittedSnapshot.overallDeltaFromMedian)} vs Peer Median)`
-        : null,
-      `Brief:\n${submittedSnapshot.message}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const summaryText = buildReceiptSummary();
+    if (!summaryText) return;
 
     try {
       await navigator.clipboard.writeText(summaryText);
       setCopiedReceipt(true);
       window.setTimeout(() => setCopiedReceipt(false), 2200);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const handleShareReceipt = async () => {
+    const summaryText = buildReceiptSummary();
+    if (!summaryText || !submittedRefCode) return;
+    const shareTitle =
+      lang === 'en'
+        ? `NOORATEAM Consultation (${submittedRefCode})`
+        : `درخواست مشاوره نوراتیم (${submittedRefCode})`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: summaryText });
+        setSharedReceipt(true);
+        window.setTimeout(() => setSharedReceipt(false), 2200);
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // Fall through to clipboard copy when share is unavailable/blocked
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setSharedReceipt(true);
+      window.setTimeout(() => setSharedReceipt(false), 2200);
     } catch {
       // Ignore clipboard failures
     }
@@ -523,12 +579,33 @@ export default function ContactSection({
                         className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium cursor-pointer whitespace-nowrap"
                       >
                         {copiedReceipt ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-[#166D43] dark:text-[#4ADE80]" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                         <span>
                           {copiedReceipt ? copy.copiedReceiptBtn : copy.copyReceiptBtn}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleShareReceipt}
+                        className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium cursor-pointer whitespace-nowrap"
+                      >
+                        {sharedReceipt ? (
+                          <Check className="h-3.5 w-3.5 text-[#166D43] dark:text-[#4ADE80]" />
+                        ) : (
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {sharedReceipt
+                            ? lang === 'en'
+                              ? 'Shared / Copied'
+                              : 'هم‌رسانی شد'
+                            : lang === 'en'
+                              ? 'Share Summary'
+                              : 'هم‌رسانی خلاصه'}
                         </span>
                       </button>
 
@@ -541,8 +618,10 @@ export default function ContactSection({
                           setPreselectedNotice(null);
                           setSubmittedRefCode(null);
                           setSubmittedSnapshot(null);
+                          setCopiedReceipt(false);
+                          setSharedReceipt(false);
                         }}
-                        className="btn-secondary-noora inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer whitespace-nowrap"
+                        className="btn-secondary-noora inline-flex min-h-10 items-center px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] cursor-pointer whitespace-nowrap"
                       >
                         {copy.sendAnother}
                       </button>
@@ -673,7 +752,7 @@ export default function ContactSection({
                           <p
                             id="contact-name-error"
                             role="alert"
-                            className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-300"
+                            className="mt-1.5 flex items-center gap-1.5 text-xs text-[#C01212] dark:text-[#F87171]"
                           >
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>{nameErrorText}</span>
@@ -707,7 +786,7 @@ export default function ContactSection({
                           <p
                             id="contact-email-error"
                             role="alert"
-                            className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-300"
+                            className="mt-1.5 flex items-center gap-1.5 text-xs text-[#C01212] dark:text-[#F87171]"
                           >
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>{emailErrorText}</span>
@@ -792,7 +871,7 @@ export default function ContactSection({
                         <p
                           id="contact-message-error"
                           role="alert"
-                          className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-300"
+                          className="mt-1.5 flex items-center gap-1.5 text-xs text-[#C01212] dark:text-[#F87171]"
                         >
                           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{messageErrorText}</span>
@@ -806,7 +885,7 @@ export default function ContactSection({
                       </span>
                       <button
                         type="submit"
-                        className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
+                        className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer"
                       >
                         <span>{copy.submitBtn}</span>
                         <ActionArrow className="h-4 w-4" aria-hidden="true" />

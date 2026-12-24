@@ -27,7 +27,7 @@ export default function FaqAccordion({ items }: FaqAccordionProps) {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
-                className="flex min-h-14 w-full items-center justify-between gap-6 py-5 text-start text-sm font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] sm:text-base touch-manipulation cursor-pointer"
+                className="flex min-h-14 w-full items-center justify-between gap-6 py-5 text-start text-sm font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] sm:text-base touch-manipulation cursor-pointer"
               >
                 <span>{item.question}</span>
                 <ChevronDown

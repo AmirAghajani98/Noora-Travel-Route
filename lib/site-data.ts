@@ -13,6 +13,17 @@ export interface CaseStudyMetric {
   readonly context: string;
 }
 
+export interface CaseStudyBeforeAfterMetric {
+  readonly label: string;
+  readonly beforeValue: string;
+  readonly afterValue: string;
+  readonly beforePct: number;
+  readonly afterPct: number;
+  readonly deltaLabel: string;
+  readonly lowerIsBetter?: boolean;
+  readonly note: string;
+}
+
 export interface CaseStudy {
   readonly slug: string;
   readonly index: string;
@@ -29,6 +40,7 @@ export interface CaseStudy {
   readonly imageAlt: string;
   readonly linkedStages: readonly GrowthNodeId[];
   readonly metrics: readonly CaseStudyMetric[];
+  readonly beforeAfter: readonly CaseStudyBeforeAfterMetric[];
   readonly challenge: string;
   readonly architecture: string;
   readonly outcome: string;
@@ -96,6 +108,47 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         context: 'ثبت‌شده در فصل چهارم ۱۴۰۳',
       },
     ],
+    beforeAfter: [
+      {
+        label: 'نرخ تکمیل ثبت‌نام پذیرندگان',
+        beforeValue: '36%',
+        afterValue: '87%',
+        beforePct: 36,
+        afterPct: 87,
+        deltaLabel: '+142%',
+        note: 'مکمل ریزش ۶۴ درصدی اولیه پس از بازطراحی جریان احراز هویت ۳مرحله‌ای',
+      },
+      {
+        label: 'زمان فعال‌سازی حساب پذیرنده',
+        beforeValue: '11.0d',
+        afterValue: '5.5d',
+        beforePct: 100,
+        afterPct: 50,
+        deltaLabel: '-48%',
+        lowerIsBetter: true,
+        note: 'کاهش میانگین زمان تایید از ۱۱ روز کاری به کمتر از ۵.۵ روز',
+      },
+      {
+        label: 'نرخ ریزش در مسیر ثبت‌نام',
+        beforeValue: '64%',
+        afterValue: '13%',
+        beforePct: 64,
+        afterPct: 13,
+        deltaLabel: '-51 pts',
+        lowerIsBetter: true,
+        note: 'حذف فرم‌های تکراری و شفاف‌سازی وضعیت لحظه‌ای بررسی مدارک',
+      },
+      {
+        label: 'شاخص حجم تیکت‌های پشتیبانی ثبت‌نام',
+        beforeValue: '100 idx',
+        afterValue: '47 idx',
+        beforePct: 100,
+        afterPct: 47,
+        deltaLabel: '-53%',
+        lowerIsBetter: true,
+        note: 'کاهش بار پشتیبانی تیم عملیات نسبت به خط پایه پیش از بازطراحی',
+      },
+    ],
     challenge:
       'پارس‌پرداخت با وجود سهم بازار مناسب در درگاه‌های سازمانی، در فرآیند ورود پذیرندگان جدید با ریزش ۶۴ درصدی مواجه بود. فرم‌های طولانی، نبود شفافیت در وضعیت احراز هویت و ناهماهنگی میان تیم فنی و عملیات باعث شده بود بخش بزرگی از بودجهٔ جذب هدر برود.',
     architecture:
@@ -145,6 +198,35 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         value: '۱۸',
         label: 'قرارداد نمایندگی و همکاری جدید',
         context: 'در دو فصل متوالی ۱۴۰۳',
+      },
+    ],
+    beforeAfter: [
+      {
+        label: 'شاخص درخواست‌های سازمانی کیفی',
+        beforeValue: '100 idx',
+        afterValue: '310 idx',
+        beforePct: 32,
+        afterPct: 100,
+        deltaLabel: '+210%',
+        note: 'رشد ورودی‌های واجد شرایط از دفاتر معماری و پیمانکاران در ۵ ماه',
+      },
+      {
+        label: 'تعامل با کاتالوگ مشخصات فنی',
+        beforeValue: '1.0x',
+        afterValue: '3.2x',
+        beforePct: 31,
+        afterPct: 100,
+        deltaLabel: '+220%',
+        note: 'افزایش میانگین زمان مطالعهٔ برگه‌های مشخصات مهندسی',
+      },
+      {
+        label: 'قراردادهای جدید نمایندگی و همکاری',
+        beforeValue: '0',
+        afterValue: '18',
+        beforePct: 4,
+        afterPct: 100,
+        deltaLabel: '+18',
+        note: 'قراردادهای امضاشده در دو فصل متوالی پس از بازآفرینی برند',
       },
     ],
     challenge:
@@ -198,6 +280,46 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         context: 'بهینه‌سازی کانال‌های ورودی و صفحات فرود',
       },
     ],
+    beforeAfter: [
+      {
+        label: 'نرخ تبدیل سبد خرید سازمانی',
+        beforeValue: '29%',
+        afterValue: '49%',
+        beforePct: 29,
+        afterPct: 49,
+        deltaLabel: '+68%',
+        note: 'ارتقای نرخ تبدیل با شفاف‌سازی قیمت پلکانی و تسویهٔ دومرحله‌ای',
+      },
+      {
+        label: 'نرخ رهاشدن سبد خرید',
+        beforeValue: '71%',
+        afterValue: '51%',
+        beforePct: 71,
+        afterPct: 51,
+        deltaLabel: '-20 pts',
+        lowerIsBetter: true,
+        note: 'کاهش افت در مرحلهٔ صدور فاکتور رسمی و زمان‌بندی ارسال',
+      },
+      {
+        label: 'شاخص میانگین ارزش سفارش تکراری',
+        beforeValue: '100 idx',
+        afterValue: '139 idx',
+        beforePct: 72,
+        afterPct: 100,
+        deltaLabel: '+39%',
+        note: 'اثر معرفی جریان سفارش سریع مجدد برای خریداران عمده',
+      },
+      {
+        label: 'شاخص هزینهٔ جذب مشتری (CAC)',
+        beforeValue: '100 idx',
+        afterValue: '66 idx',
+        beforePct: 100,
+        afterPct: 66,
+        deltaLabel: '-34%',
+        lowerIsBetter: true,
+        note: 'افت هزینهٔ جذب پس از هم‌راستایی صفحات فرود با کانال‌های ورودی',
+      },
+    ],
     challenge:
       'ترافیک ورودی کالاپرو پیوسته رشد می‌کرد اما نرخ تبدیل خریداران سازمانی ثابت مانده بود. پیچیدگی قیمت‌گذاری پلکانی، ابهام در صدور فاکتور رسمی و نبود مسیر سفارش سریع برای مشتریان قدیمی باعث رهاشدن ۷۱ درصد سبدهای خرید می‌شد.',
     architecture:
@@ -247,6 +369,36 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         value: '-۶۲٪',
         label: 'خطای برنامه‌ریزی ظرفیت نوبت',
         context: 'پیش‌بینی تقاضا بر اساس تاریخچهٔ واقعی',
+      },
+    ],
+    beforeAfter: [
+      {
+        label: 'شاخص نرخ بازگشت و پیگیری مراجعان',
+        beforeValue: '100 idx',
+        afterValue: '154 idx',
+        beforePct: 65,
+        afterPct: 100,
+        deltaLabel: '+54%',
+        note: 'افزایش مراجعات پیگیری در سراسر ۱۲ شعبه در بازهٔ ۶ ماهه',
+      },
+      {
+        label: 'شاخص خطای برنامه‌ریزی ظرفیت نوبت',
+        beforeValue: '100 idx',
+        afterValue: '38 idx',
+        beforePct: 100,
+        afterPct: 38,
+        deltaLabel: '-62%',
+        lowerIsBetter: true,
+        note: 'جایگزینی حدس و گزارش دستی با پیش‌بینی مبتنی بر دادهٔ زنده',
+      },
+      {
+        label: 'شعب متصل به لایهٔ دادهٔ زنده',
+        beforeValue: '1',
+        afterValue: '12',
+        beforePct: 8,
+        afterPct: 100,
+        deltaLabel: '12x',
+        note: 'یکپارچه‌سازی گزارش‌گیری تمام شعب در یک مدل دادهٔ واحد',
       },
     ],
     challenge:
@@ -373,27 +525,27 @@ export const ENGAGEMENT_STEPS = [
 export const TEAM_MEMBERS = [
   {
     index: '01',
-    name: 'امیرحسین رضایی',
-    role: 'هم‌بنیان‌گذار و معمار رشد',
-    focus: 'معماری توسعهٔ کسب‌وکار، هم‌راستایی محصول و بازار و هدایت برنامه‌های تحول سازمانی.',
+    name: 'امیر آقاجانی',
+    role: 'Tech',
+    focus: 'معماری فنی، توسعهٔ محصول، زیرساخت‌های دیجیتال و یکپارچه‌سازی سیستم‌های هوشمند و داده.',
+    avatar: '/assets/team/amir-aghajani.jpg',
+    initials: 'ا.آ',
   },
   {
     index: '02',
-    name: 'نگار صفوی',
-    role: 'مدیر استراتژی برند و جایگاه‌یابی',
-    focus: 'طراحی جایگاه متمایز در بازارهای رقابتی B2B، زبان برند و سیستم‌های طراحی دیجیتال.',
+    name: 'آیناز نوری',
+    role: 'Sales',
+    focus: 'توسعهٔ فروش، طراحی قیف تبدیل، مذاکرات تجاری و مدیریت ارتباط و رشد مشتریان.',
+    avatar: '/assets/team/aynaz-nouri.jpg',
+    initials: 'آ.ن',
   },
   {
     index: '03',
-    name: 'کیانوش مرادی',
-    role: 'راهبر محصول و مهندسی تبدیل',
-    focus: 'تجربهٔ کاربری داده‌محور، بهینه‌سازی قیف‌های فروش و معماری زیرساخت‌های وب مقیاس‌پذیر.',
-  },
-  {
-    index: '04',
-    name: 'سارا بهرامی',
-    role: 'مدیر داده و سیستم‌های هوشمند',
-    focus: 'یکپارچه‌سازی داده‌های عملیاتی، طراحی شاخص‌های کلیدی عملکرد و حلقه‌های بازخورد زنده.',
+    name: 'آرین نوری',
+    role: 'Marketing',
+    focus: 'استراتژی بازاریابی، جایگاه‌یابی برند، جذب مخاطب هدفمند و مدیریت کمپین‌های رشد.',
+    avatar: null,
+    initials: 'آ.ن',
   },
 ] as const;
 

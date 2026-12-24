@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight, Check } from 'lucide-
 import Link from 'next/link';
 import { GROWTH_NODE_MAP } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
+import CaseStudyBeforeAfter from '@/components/site/CaseStudyBeforeAfter';
 import CaseStudyChapters from '@/components/site/CaseStudyChapters';
 import CaseStudyMedia from '@/components/site/CaseStudyMedia';
 import {
@@ -55,14 +56,14 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
           <div className="flex flex-wrap items-center gap-3 lg:justify-end">
             <Link
               href={`/contact?topic=${encodeURIComponent(primaryStageId)}`}
-              className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
             >
               <span>{detailCopy.startSimilar}</span>
               <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <Link
               href="/portfolio"
-              className="btn-secondary-noora inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="btn-secondary-noora inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
             >
               <BackArrow className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{detailCopy.allProjects}</span>
@@ -106,6 +107,10 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
               </MotionStaggerItem>
             ))}
           </MotionStagger>
+
+          <MotionReveal delay={0.08}>
+            <CaseStudyBeforeAfter items={study.beforeAfter} client={study.client} />
+          </MotionReveal>
         </div>
       </section>
 
@@ -156,7 +161,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
                       >
                         <Link
                           href={`/services#stage-${node.id}`}
-                          className="flex min-w-0 items-center gap-3 transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]"
+                          className="flex min-w-0 items-center gap-3 transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                         >
                           <StageVisualIcon nodeId={node.id} size="sm" />
                           <div className="flex min-w-0 items-center gap-2">
@@ -174,7 +179,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
 
                         <Link
                           href={`/?stage=${encodeURIComponent(node.id)}#journey`}
-                          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                         >
                           <span>{detailCopy.inspectIn3D}</span>
                           <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -211,7 +216,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
           <div className="grid grid-cols-1 divide-y divide-hairline md:grid-cols-2 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
             <Link
               href={`/portfolio/${prevStudy.slug}`}
-              className="group flex flex-col justify-between gap-3 py-5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] md:py-2 md:pe-10"
+              className="group flex flex-col justify-between gap-3 py-5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] md:py-2 md:pe-10"
             >
               <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted transition-colors group-hover:text-ink-secondary">
                 <BackArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -227,7 +232,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
 
             <Link
               href={`/portfolio/${nextStudy.slug}`}
-              className="group flex flex-col justify-between gap-3 py-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] md:items-end md:py-2 md:ps-10 md:text-end"
+              className="group flex flex-col justify-between gap-3 py-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] md:items-end md:py-2 md:ps-10 md:text-end"
             >
               <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted transition-colors group-hover:text-ink-secondary">
                 <span>{detailCopy.nextProject}</span>

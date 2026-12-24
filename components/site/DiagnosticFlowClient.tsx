@@ -6,17 +6,20 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   Check,
+  CheckCircle2,
   Copy,
   RotateCcw,
+  Share2,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GrowthNodeId } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
 import CaseStudyMedia from '@/components/site/CaseStudyMedia';
-import { MotionReveal } from '@/components/site/MotionReveal';
+import { EDITORIAL_EASE, MotionReveal } from '@/components/site/MotionReveal';
 import SiteFooter from '@/components/site/SiteFooter';
 import SiteHeader from '@/components/site/SiteHeader';
 import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
@@ -60,9 +63,82 @@ const OPTION_SPRING = {
   damping: 32,
 };
 
+const NODE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 380,
+  damping: 28,
+};
+
+const CHECK_SPRING = {
+  type: 'spring' as const,
+  stiffness: 500,
+  damping: 26,
+};
+
+const CELEBRATION_RAYS = [
+  { angle: -90, distance: 34, dotClass: 'h-1.5 w-1.5 bg-[#1F9D61] dark:bg-[#4ADE80]', delay: 0.04 },
+  { angle: -52, distance: 30, dotClass: 'h-1 w-1 bg-accent', delay: 0.07 },
+  { angle: -18, distance: 36, dotClass: 'h-1.5 w-1.5 bg-[#008DA6] dark:bg-[#22C7E5]', delay: 0.05 },
+  { angle: 18, distance: 29, dotClass: 'h-1 w-1 bg-ink/40 dark:bg-white/50', delay: 0.09 },
+  { angle: 54, distance: 35, dotClass: 'h-1.5 w-1.5 bg-accent', delay: 0.06 },
+  { angle: 90, distance: 31, dotClass: 'h-1 w-1 bg-[#C84600] dark:bg-[#FF6B1A]', delay: 0.08 },
+  { angle: 126, distance: 36, dotClass: 'h-1.5 w-1.5 bg-[#6D28D9] dark:bg-[#A78BFA]', delay: 0.05 },
+  { angle: 162, distance: 29, dotClass: 'h-1 w-1 bg-accent', delay: 0.09 },
+  { angle: 198, distance: 34, dotClass: 'h-1.5 w-1.5 bg-[#1F9D61] dark:bg-[#4ADE80]', delay: 0.04 },
+  { angle: 234, distance: 30, dotClass: 'h-1 w-1 bg-ink/40 dark:bg-white/50', delay: 0.07 },
+] as const;
+
+const RAIL_DIVIDERS = [1, 2, 3, 4, 5, 6] as const;
+
+function AnimatedReadinessScore({
+  target,
+  reduced,
+}: {
+  target: number;
+  reduced: boolean | null;
+}) {
+  const [displayValue, setDisplayValue] = useState(0);
+  const previousTargetRef = useRef(0);
+
+  useEffect(() => {
+    if (reduced) {
+      previousTargetRef.current = target;
+      return;
+    }
+
+    const from = previousTargetRef.current;
+    const start = performance.now();
+    const duration = from === 0 ? 820 : 420;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplayValue(Math.round(from + (target - from) * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        previousTargetRef.current = target;
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [target, reduced]);
+
+  return (
+    <span
+      dir="ltr"
+      className="font-mono text-4xl font-semibold tabular-nums text-ink sm:text-5xl"
+    >
+      {reduced ? target : displayValue}%
+    </span>
+  );
+}
+
 function getDeltaToneClass(kind: BenchmarkStandingKind): string {
-  if (kind === 'above') return 'text-emerald-700 dark:text-emerald-300';
-  if (kind === 'below') return 'text-rose-600 dark:text-rose-300';
+  if (kind === 'above') return 'text-[#166D43] dark:text-[#4ADE80]';
+  if (kind === 'below') return 'text-[#C01212] dark:text-[#F87171]';
   return 'text-ink-secondary';
 }
 
@@ -83,13 +159,25 @@ export default function DiagnosticFlowClient() {
   const [showResults, setShowResults] = useState(false);
   const [benchmarkProfileId, setBenchmarkProfileId] = useState<IndustryBenchmarkId>('all');
   const [copiedBrief, setCopiedBrief] = useState(false);
+  const [sharedBrief, setSharedBrief] = useState(false);
+  const [pulsingNodeId, setPulsingNodeId] = useState<GrowthNodeId | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
 
   const currentQuestion = questions[stepIndex];
   const currentAnswer = answers[currentQuestion.nodeId];
   const answeredCount = questions.filter((q) => answers[q.nodeId] !== undefined).length;
   const allAnswered = answeredCount === questions.length;
   const progressRatio = answeredCount / questions.length;
+  const progressPercent = Math.round(progressRatio * 100);
   const needlePercent = ((stepIndex + 0.5) / questions.length) * 100;
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
 
   const evaluation = useMemo(() => {
     if (!showResults) return null;
@@ -152,12 +240,17 @@ export default function DiagnosticFlowClient() {
             inspectPriority3D: 'Inspect Priority Stage in 3D',
             copyBrief: 'Copy Diagnostic Summary',
             copiedBrief: 'Summary Copied',
+            shareBrief: 'Share Results',
+            sharedBrief: 'Shared / Copied',
             retake: 'Retake Assessment',
             handoffNote:
               'Continuing transfers your readiness score, industry benchmark gaps, and bottleneck summary directly into the consultation brief.',
             tooltipNotStarted: 'Locked until prior step',
             tooltipCurrent: 'Current station',
             tooltipReady: 'Ready to answer',
+            allCompleteBadge: 'All 7 stations complete',
+            resultsSealTitle: 'Diagnostic Complete',
+            resultsSealSub: '7 of 7 stations assessed and benchmarked',
           }
         : {
             kicker: 'عیب‌یابی رشد کسب‌وکار',
@@ -208,24 +301,40 @@ export default function DiagnosticFlowClient() {
             inspectPriority3D: 'مشاهدهٔ گلوگاه اصلی در ۳ بعدی',
             copyBrief: 'کپی خلاصهٔ ارزیابی',
             copiedBrief: 'خلاصه کپی شد',
+            shareBrief: 'هم‌رسانی نتیجه',
+            sharedBrief: 'هم‌رسانی شد',
             retake: 'ارزیابی مجدد',
             handoffNote:
               'با ادامه، امتیاز آمادگی، شکاف نسبت به مرجع صنعت و خلاصهٔ گلوگاه‌ها به‌صورت خودکار وارد فرم مشاوره می‌شود.',
             tooltipNotStarted: 'پس از تکمیل مرحلهٔ قبل',
             tooltipCurrent: 'ایستگاه فعلی',
             tooltipReady: 'آمادهٔ پاسخ‌گویی',
+            allCompleteBadge: 'هر ۷ ایستگاه تکمیل شد',
+            resultsSealTitle: 'ارزیابی تکمیل شد',
+            resultsSealSub: 'هر ۷ ایستگاه بررسی و با مرجع صنعت مقایسه شد',
           },
     [isEn],
   );
 
   const handleSelectOption = useCallback(
     (score: DiagnosticScore) => {
+      const nodeId = currentQuestion.nodeId;
+      const wasUnanswered = answers[nodeId] === undefined;
       setAnswers((prev) => ({
         ...prev,
-        [currentQuestion.nodeId]: score,
+        [nodeId]: score,
       }));
+      if (wasUnanswered) {
+        setPulsingNodeId(nodeId);
+        if (pulseTimerRef.current !== null) {
+          window.clearTimeout(pulseTimerRef.current);
+        }
+        pulseTimerRef.current = window.setTimeout(() => {
+          setPulsingNodeId((prev) => (prev === nodeId ? null : prev));
+        }, 700);
+      }
     },
-    [currentQuestion.nodeId],
+    [currentQuestion.nodeId, answers],
   );
 
   const handleStepSelect = useCallback(
@@ -367,6 +476,34 @@ export default function DiagnosticFlowClient() {
     }
   };
 
+  const handleShareBrief = async () => {
+    if (!evaluation) return;
+    const shareTitle = isEn
+      ? `NOORATEAM Growth Diagnostic (${evaluation.overallReadiness}%)`
+      : `نتیجه عارضه‌یابی رشد نوراتیم (${evaluation.overallReadiness}%)`;
+    const shareText = evaluation.executiveBriefDraft;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText });
+        setSharedBrief(true);
+        window.setTimeout(() => setSharedBrief(false), 2200);
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // Fall through to clipboard copy when share is unavailable/blocked
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setSharedBrief(true);
+      window.setTimeout(() => setSharedBrief(false), 2200);
+    } catch {
+      // Ignore clipboard failures in restricted environments
+    }
+  };
+
   const handleRetake = () => {
     clearDiagnosticHandoff();
     setAnswers({});
@@ -374,17 +511,18 @@ export default function DiagnosticFlowClient() {
     setDirection(-1);
     setHoveredStep(null);
     setCopiedBrief(false);
+    setSharedBrief(false);
     setShowResults(false);
     window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
   };
 
   const dirSign = isRtl ? -1 : 1;
-  const slideOffset = prefersReduced ? 0 : 28;
+  const slideOffset = prefersReduced ? 0 : 32;
   const slideVariants = {
     enter: (dir: 1 | -1) => ({
       opacity: prefersReduced ? 1 : 0,
       x: dir * dirSign * slideOffset,
-      scale: prefersReduced ? 1 : 0.992,
+      scale: prefersReduced ? 1 : 0.99,
     }),
     center: {
       opacity: 1,
@@ -392,9 +530,51 @@ export default function DiagnosticFlowClient() {
       scale: 1,
     },
     exit: (dir: 1 | -1) => ({
-      opacity: prefersReduced ? 0 : 0,
-      x: dir * dirSign * -slideOffset * 0.85,
-      scale: prefersReduced ? 1 : 0.992,
+      opacity: 0,
+      x: dir * dirSign * -slideOffset * 0.75,
+      scale: prefersReduced ? 1 : 0.99,
+      transition: prefersReduced
+        ? { duration: 0 }
+        : { duration: 0.18, ease: EDITORIAL_EASE },
+    }),
+  };
+
+  const stepItemVariants = {
+    enter: (dir: 1 | -1) => ({
+      opacity: prefersReduced ? 1 : 0,
+      y: prefersReduced ? 0 : 12,
+      x: prefersReduced ? 0 : dir * dirSign * 10,
+    }),
+    center: (delayIndex: number) => ({
+      opacity: 1,
+      y: 0,
+      x: 0,
+      transition: prefersReduced
+        ? { duration: 0 }
+        : {
+            duration: 0.34,
+            delay: 0.03 + delayIndex * 0.045,
+            ease: EDITORIAL_EASE,
+          },
+    }),
+    exit: {
+      opacity: 0,
+      transition: { duration: prefersReduced ? 0 : 0.12 },
+    },
+  };
+
+  const counterVariants = {
+    enter: (dir: 1 | -1) => ({
+      opacity: prefersReduced ? 1 : 0,
+      y: prefersReduced ? 0 : dir * 8,
+    }),
+    center: {
+      opacity: 1,
+      y: 0,
+    },
+    exit: (dir: 1 | -1) => ({
+      opacity: 0,
+      y: prefersReduced ? 0 : dir * -8,
     }),
   };
 
@@ -444,22 +624,47 @@ export default function DiagnosticFlowClient() {
 
         <section className="bg-canvas py-12 transition-colors duration-200 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait">
               {!showResults ? (
                 <m.div
                   key="diagnostic-quiz"
-                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
-                  transition={prefersReduced ? { duration: 0 } : STEP_SPRING}
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.36, ease: EDITORIAL_EASE }
+                  }
                   className="mx-auto max-w-4xl"
                 >
                   {/* Interactive 7-Stage Stepper & Spring Progress Rail */}
                   <div className="space-y-5 border-b border-hairline pb-7">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted tabular-nums">
-                        <span className="font-semibold text-ink">
-                          {copy.stepIndicator} {currentQuestion.stageNumber}
+                        <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                          <span>{copy.stepIndicator}</span>
+                          <span className="relative inline-flex h-4 min-w-[1.25rem] items-center justify-center overflow-hidden">
+                            <AnimatePresence mode="wait" custom={direction} initial={false}>
+                              <m.span
+                                key={currentQuestion.stageNumber}
+                                custom={direction}
+                                variants={counterVariants}
+                                initial="enter"
+                                animate="center"
+                                exit="exit"
+                                transition={
+                                  prefersReduced
+                                    ? { duration: 0 }
+                                    : { duration: 0.2, ease: EDITORIAL_EASE }
+                                }
+                                dir="ltr"
+                                className="inline-block font-mono"
+                              >
+                                {currentQuestion.stageNumber}
+                              </m.span>
+                            </AnimatePresence>
+                          </span>
                         </span>
                         <span>{copy.ofTotal}</span>
                         <span className="text-ink-muted/40" aria-hidden="true">
@@ -468,6 +673,42 @@ export default function DiagnosticFlowClient() {
                         <span>
                           {answeredCount} / 07 {copy.answeredSummary}
                         </span>
+                        <span className="text-ink-muted/40" aria-hidden="true">
+                          ·
+                        </span>
+                        <m.span
+                          key={progressPercent}
+                          initial={prefersReduced ? false : { scale: 0.88, opacity: 0.7 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={prefersReduced ? { duration: 0 } : CHECK_SPRING}
+                          dir="ltr"
+                          className={`font-mono font-semibold tabular-nums transition-colors duration-300 ${
+                            allAnswered
+                              ? 'text-[#166D43] dark:text-[#4ADE80]'
+                              : 'text-ink-secondary'
+                          }`}
+                        >
+                          {progressPercent}%
+                        </m.span>
+
+                        <AnimatePresence>
+                          {allAnswered && (
+                            <m.span
+                              initial={
+                                prefersReduced
+                                  ? { opacity: 1, scale: 1 }
+                                  : { opacity: 0, scale: 0.9, x: isRtl ? 6 : -6 }
+                              }
+                              animate={{ opacity: 1, scale: 1, x: 0 }}
+                              exit={{ opacity: 0, scale: 0.9 }}
+                              transition={prefersReduced ? { duration: 0 } : CHECK_SPRING}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#166D43] dark:bg-[#131C31] dark:border dark:border-[#4ADE80]/40 dark:text-[#4ADE80]"
+                            >
+                              <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{copy.allCompleteBadge}</span>
+                            </m.span>
+                          )}
+                        </AnimatePresence>
                       </div>
 
                       <span className="hidden text-[11px] text-ink-muted sm:inline">
@@ -475,10 +716,10 @@ export default function DiagnosticFlowClient() {
                       </span>
                     </div>
 
-                    {/* Continuous GPU-Composited Progress Fill Rail */}
+                    {/* Continuous GPU-Composited Progress Fill Rail with Segment Milestones */}
                     <div
                       dir="ltr"
-                      className="relative h-1.5 w-full rounded-full bg-ink/[0.08]"
+                      className="relative h-2 w-full overflow-hidden rounded-full bg-ink/[0.08] dark:bg-white/[0.09]"
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={7}
@@ -486,25 +727,54 @@ export default function DiagnosticFlowClient() {
                       aria-label={isEn ? 'Diagnostic completion progress' : 'پیشرفت ارزیابی'}
                     >
                       <m.div
-                        className="absolute inset-0 origin-left rounded-full bg-accent"
-                        initial={false}
+                        className={`absolute inset-0 origin-left rounded-full transition-colors duration-500 ${
+                          allAnswered ? 'bg-[#1F9D61] dark:bg-[#4ADE80]' : 'bg-accent'
+                        }`}
+                        initial={prefersReduced ? false : { scaleX: 0 }}
                         animate={{ scaleX: progressRatio }}
                         transition={prefersReduced ? { duration: 0 } : TRACK_SPRING}
                         style={{
                           transformOrigin: isRtl ? 'right center' : 'left center',
                         }}
                       />
+
+                      {/* Single celebration light sweep when reaching 7/7 */}
+                      <AnimatePresence>
+                        {allAnswered && !prefersReduced && (
+                          <m.span
+                            key="rail-complete-sheen"
+                            aria-hidden="true"
+                            initial={{ x: isRtl ? '120%' : '-120%', opacity: 0 }}
+                            animate={{ x: isRtl ? '-120%' : '120%', opacity: [0, 0.9, 0] }}
+                            transition={{ duration: 0.95, ease: EDITORIAL_EASE }}
+                            className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/65 to-transparent"
+                          />
+                        )}
+                      </AnimatePresence>
+
+                      {/* 6 Hairline station milestone dividers */}
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                        {RAIL_DIVIDERS.map((dividerIdx) => (
+                          <span
+                            key={dividerIdx}
+                            style={{ left: `${(dividerIdx / 7) * 100}%` }}
+                            className="absolute inset-y-0 w-px bg-canvas/80"
+                          />
+                        ))}
+                      </div>
+
                       {/* Active station position tick */}
                       <m.div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-y-0 left-0 w-full"
-                        initial={false}
+                        initial={prefersReduced ? false : { opacity: 0 }}
                         animate={{
+                          opacity: 1,
                           x: `${isRtl ? 100 - needlePercent : needlePercent}%`,
                         }}
                         transition={prefersReduced ? { duration: 0 } : INDICATOR_SPRING}
                       >
-                        <span className="absolute left-0 top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-canvas" />
+                        <span className="absolute left-0 top-1/2 h-3.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-canvas" />
                       </m.div>
                     </div>
 
@@ -532,15 +802,26 @@ export default function DiagnosticFlowClient() {
                               : 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2';
 
                         return (
-                          <div
+                          <m.div
                             key={q.nodeId}
+                            initial={
+                              prefersReduced
+                                ? { opacity: 1, y: 0 }
+                                : { opacity: 0, y: 10, scale: 0.96 }
+                            }
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={
+                              prefersReduced
+                                ? { duration: 0 }
+                                : { ...NODE_SPRING, delay: 0.04 + idx * 0.03 }
+                            }
                             className="relative"
                             onMouseEnter={() => setHoveredStep(idx)}
                             onMouseLeave={() =>
                               setHoveredStep((prev) => (prev === idx ? null : prev))
                             }
                           >
-                            <button
+                            <m.button
                               type="button"
                               disabled={!canJump}
                               onClick={() => handleStepSelect(idx)}
@@ -548,11 +829,14 @@ export default function DiagnosticFlowClient() {
                               onBlur={() =>
                                 setHoveredStep((prev) => (prev === idx ? null : prev))
                               }
+                              whileTap={
+                                canJump && !prefersReduced ? { scale: 0.95 } : undefined
+                              }
                               aria-current={isCurrent ? 'step' : undefined}
                               aria-label={`${q.stageNumber} · ${label}`}
-                              className={`relative flex h-10 w-full items-center justify-center rounded-xl border font-mono text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation ${
+                              className={`relative flex h-10 w-full items-center justify-center rounded-xl border font-mono text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] touch-manipulation ${
                                 isCurrent
-                                  ? 'border-accent/40 text-[#F8FAFC] cursor-pointer'
+                                  ? 'border-accent/40 text-white dark:text-[#0B1120] cursor-pointer'
                                   : isCompleted
                                     ? 'border-hairline-strong bg-surface text-ink hover:border-ink/40 cursor-pointer'
                                     : canJump
@@ -568,16 +852,44 @@ export default function DiagnosticFlowClient() {
                                   aria-hidden="true"
                                 />
                               )}
-                              <span className="relative z-10 inline-flex items-center gap-1">
-                                <span>{q.stageNumber}</span>
-                                {isCompleted && !isCurrent && (
-                                  <Check
-                                    className="hidden h-3 w-3 text-emerald-600 dark:text-emerald-400 sm:inline"
+                              <AnimatePresence>
+                                {pulsingNodeId === q.nodeId && !prefersReduced && (
+                                  <m.span
+                                    key={`pulse-${q.nodeId}`}
                                     aria-hidden="true"
+                                    initial={{ scale: 0.96, opacity: 0.7 }}
+                                    animate={{ scale: 1.24, opacity: 0 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                                    className="pointer-events-none absolute inset-0 rounded-xl border-2 border-[#1F9D61] dark:border-[#4ADE80]"
                                   />
                                 )}
+                              </AnimatePresence>
+                              <span className="relative z-10 inline-flex items-center gap-1">
+                                <span>{q.stageNumber}</span>
+                                <AnimatePresence initial={false}>
+                                  {isCompleted && !isCurrent && (
+                                    <m.span
+                                      key="step-done-check"
+                                      initial={
+                                        prefersReduced
+                                          ? { scale: 1, opacity: 1 }
+                                          : { scale: 0.3, opacity: 0 }
+                                      }
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.4, opacity: 0 }}
+                                      transition={prefersReduced ? { duration: 0 } : CHECK_SPRING}
+                                      className="hidden sm:inline-flex"
+                                    >
+                                      <Check
+                                        className="h-3 w-3 text-[#166D43] dark:text-[#4ADE80]"
+                                        aria-hidden="true"
+                                      />
+                                    </m.span>
+                                  )}
+                                </AnimatePresence>
                               </span>
-                            </button>
+                            </m.button>
 
                             {/* Interactive Hover/Focus Stage Preview Tooltip */}
                             <AnimatePresence>
@@ -617,15 +929,24 @@ export default function DiagnosticFlowClient() {
                                 </m.div>
                               )}
                             </AnimatePresence>
-                          </div>
+                          </m.div>
                         );
                       })}
                     </nav>
                   </div>
 
                   {/* Single Calm Question Panel with Fluid Spring Transitions */}
-                  <div className="soft-dark-panel mt-8 overflow-x-clip p-6 sm:p-10">
-                    <AnimatePresence mode="wait" custom={direction} initial={false}>
+                  <m.div
+                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { duration: 0.4, delay: 0.08, ease: EDITORIAL_EASE }
+                    }
+                    className="soft-dark-panel mt-8 overflow-x-clip p-6 sm:p-10"
+                  >
+                    <AnimatePresence mode="wait" custom={direction}>
                       <m.div
                         key={`${currentQuestion.nodeId}-${lang}`}
                         custom={direction}
@@ -635,9 +956,31 @@ export default function DiagnosticFlowClient() {
                         exit="exit"
                         transition={prefersReduced ? { duration: 0 } : STEP_SPRING}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-4">
+                        <m.div
+                          custom={direction}
+                          variants={stepItemVariants}
+                          initial="enter"
+                          animate={{
+                            ...stepItemVariants.center(0),
+                          }}
+                          className="flex flex-wrap items-center justify-between gap-4"
+                        >
                           <div className="flex items-center gap-3.5">
-                            <StageVisualIcon nodeId={currentQuestion.nodeId} size="md" />
+                            <m.div
+                              initial={
+                                prefersReduced
+                                  ? { opacity: 1, scale: 1 }
+                                  : { opacity: 0, scale: 0.82 }
+                              }
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={
+                                prefersReduced
+                                  ? { duration: 0 }
+                                  : { ...NODE_SPRING, delay: 0.05 }
+                              }
+                            >
+                              <StageVisualIcon nodeId={currentQuestion.nodeId} size="md" />
+                            </m.div>
                             <div>
                               <div className="flex items-center gap-2 text-xs text-ink-muted">
                                 <span dir="ltr" className="font-mono font-medium tabular-nums">
@@ -663,14 +1006,28 @@ export default function DiagnosticFlowClient() {
                             <span>{copy.inspectIn3D}</span>
                             <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
-                        </div>
+                        </m.div>
 
-                        <h2 className="mt-7 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [text-wrap:balance]">
+                        <m.h2
+                          custom={direction}
+                          variants={stepItemVariants}
+                          initial="enter"
+                          animate={stepItemVariants.center(1)}
+                          className="mt-7 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [text-wrap:balance]"
+                        >
                           {currentQuestion.question}
-                        </h2>
-                        <p className="mt-2 text-xs text-ink-muted">{copy.selectHint}</p>
+                        </m.h2>
+                        <m.p
+                          custom={direction}
+                          variants={stepItemVariants}
+                          initial="enter"
+                          animate={stepItemVariants.center(2)}
+                          className="mt-2 text-xs text-ink-muted"
+                        >
+                          {copy.selectHint}
+                        </m.p>
 
-                        {/* 4 Maturity Options with Tactile Spring Feedback */}
+                        {/* 4 Maturity Options with Staggered Entrance & Tactile Spring Feedback */}
                         <div
                           role="radiogroup"
                           aria-label={currentQuestion.question}
@@ -686,16 +1043,19 @@ export default function DiagnosticFlowClient() {
                                 aria-checked={isSelected}
                                 onClick={() => handleSelectOption(opt.score)}
                                 initial={
-                                  prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }
+                                  prefersReduced
+                                    ? { opacity: 1, y: 0 }
+                                    : { opacity: 0, y: 14, scale: 0.985 }
                                 }
-                                animate={{ opacity: 1, y: 0 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
                                 transition={
                                   prefersReduced
                                     ? { duration: 0 }
-                                    : { ...OPTION_SPRING, delay: optIdx * 0.035 }
+                                    : { ...OPTION_SPRING, delay: 0.1 + optIdx * 0.045 }
                                 }
-                                whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-                                className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] touch-manipulation cursor-pointer ${
+                                whileHover={prefersReduced ? undefined : { y: -2 }}
+                                whileTap={prefersReduced ? undefined : { scale: 0.982 }}
+                                className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] touch-manipulation cursor-pointer ${
                                   isSelected
                                     ? 'border-accent bg-accent/[0.08] dark:bg-accent/[0.14]'
                                     : 'border-hairline bg-surface/70 hover:border-hairline-strong dark:bg-canvas-alt/60'
@@ -721,7 +1081,7 @@ export default function DiagnosticFlowClient() {
                                     aria-hidden="true"
                                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                                       isSelected
-                                        ? 'border-accent bg-accent text-[#F8FAFC]'
+                                        ? 'border-accent bg-accent text-white dark:text-[#0B1120]'
                                         : 'border-hairline-strong bg-transparent'
                                     }`}
                                   >
@@ -757,17 +1117,18 @@ export default function DiagnosticFlowClient() {
 
                     {/* Action Footer */}
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
-                      <button
+                      <m.button
                         type="button"
                         onClick={handlePrev}
                         disabled={stepIndex === 0}
+                        whileTap={stepIndex === 0 || prefersReduced ? undefined : { scale: 0.98 }}
                         className="btn-secondary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium disabled:pointer-events-none disabled:opacity-40 whitespace-nowrap cursor-pointer"
                       >
                         <BackArrow className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{copy.prevStep}</span>
-                      </button>
+                      </m.button>
 
-                      <button
+                      <m.button
                         type="button"
                         onClick={handleNext}
                         disabled={
@@ -775,17 +1136,67 @@ export default function DiagnosticFlowClient() {
                             ? currentAnswer === undefined
                             : !allAnswered
                         }
-                        className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45 whitespace-nowrap cursor-pointer"
+                        whileTap={
+                          prefersReduced ||
+                          (stepIndex < questions.length - 1
+                            ? currentAnswer === undefined
+                            : !allAnswered)
+                            ? undefined
+                            : { scale: 0.98 }
+                        }
+                        className={`${
+                          stepIndex === questions.length - 1 && allAnswered
+                            ? 'btn-cta-noora ring-2 ring-[#FF6B1A]/40 ring-offset-2 ring-offset-canvas dark:ring-[#FF8C4A]/45'
+                            : 'btn-primary-noora'
+                        } relative inline-flex min-h-11 items-center gap-2 overflow-hidden px-6 py-2.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45 whitespace-nowrap cursor-pointer transition-shadow duration-300`}
                       >
-                        <span>
-                          {stepIndex < questions.length - 1
-                            ? copy.nextStep
-                            : copy.generateRoadmap}
-                        </span>
-                        <ForwardArrow className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                        {stepIndex === questions.length - 1 && allAnswered && !prefersReduced && (
+                          <m.span
+                            key="btn-complete-sheen"
+                            aria-hidden="true"
+                            initial={{ x: isRtl ? '130%' : '-130%', opacity: 0 }}
+                            animate={{ x: isRtl ? '-130%' : '130%', opacity: [0, 0.45, 0] }}
+                            transition={{
+                              duration: 1.15,
+                              ease: EDITORIAL_EASE,
+                              repeat: 1,
+                              repeatDelay: 0.4,
+                            }}
+                            className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                          />
+                        )}
+                        {stepIndex === questions.length - 1 && allAnswered && (
+                          <m.span
+                            initial={prefersReduced ? { scale: 1 } : { scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={prefersReduced ? { duration: 0 } : CHECK_SPRING}
+                            className="relative z-10 inline-flex"
+                          >
+                            <Sparkles className="h-4 w-4 text-current" aria-hidden="true" />
+                          </m.span>
+                        )}
+                        <AnimatePresence mode="wait" initial={false}>
+                          <m.span
+                            key={stepIndex < questions.length - 1 ? 'next' : 'generate'}
+                            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={
+                              prefersReduced
+                                ? { duration: 0 }
+                                : { duration: 0.16, ease: EDITORIAL_EASE }
+                            }
+                            className="relative z-10"
+                          >
+                            {stepIndex < questions.length - 1
+                              ? copy.nextStep
+                              : copy.generateRoadmap}
+                          </m.span>
+                        </AnimatePresence>
+                        <ForwardArrow className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
+                      </m.button>
                     </div>
-                  </div>
+                  </m.div>
                 </m.div>
               ) : evaluation ? (
                 /* Comparative Benchmark Diagnostic Report */
@@ -799,6 +1210,72 @@ export default function DiagnosticFlowClient() {
                 >
                   {/* Executive Readiness Summary & Live Peer-Profile Switcher */}
                   <MotionReveal immediate className="soft-dark-panel p-6 sm:p-10">
+                    {/* Celebratory Completion Seal with Radial Micro-Burst */}
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5">
+                      <div className="flex items-center gap-3.5">
+                        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                          {!prefersReduced &&
+                            CELEBRATION_RAYS.map((ray) => {
+                              const rad = (ray.angle * Math.PI) / 180;
+                              const tx = Math.cos(rad) * ray.distance;
+                              const ty = Math.sin(rad) * ray.distance;
+                              return (
+                                <m.span
+                                  key={ray.angle}
+                                  aria-hidden="true"
+                                  initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
+                                  animate={{
+                                    x: [0, tx],
+                                    y: [0, ty],
+                                    scale: [0, 1.15, 0],
+                                    opacity: [0, 1, 0],
+                                  }}
+                                  transition={{
+                                    duration: 0.85,
+                                    delay: ray.delay,
+                                    ease: EDITORIAL_EASE,
+                                  }}
+                                  className={`pointer-events-none absolute rounded-full ${ray.dotClass}`}
+                                />
+                              );
+                            })}
+                          <m.span
+                            aria-hidden="true"
+                            initial={prefersReduced ? false : { scale: 0.85, opacity: 0.7 }}
+                            animate={{ scale: [0.85, 1.38, 1.5], opacity: [0.65, 0.25, 0] }}
+                            transition={{ duration: 0.75, ease: EDITORIAL_EASE }}
+                            className="pointer-events-none absolute inset-0 rounded-full border border-[#1F9D61]/60 dark:border-[#4ADE80]/60"
+                          />
+                          <m.span
+                            initial={prefersReduced ? { scale: 1 } : { scale: 0.4, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={prefersReduced ? { duration: 0 } : CHECK_SPRING}
+                            className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#1F9D61]/35 bg-[#E7F6EE] text-[#166D43] dark:border-[#4ADE80]/40 dark:bg-[#131C31] dark:text-[#4ADE80]"
+                          >
+                            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                          </m.span>
+                        </div>
+
+                        <div>
+                          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                            <span>{copy.resultsSealTitle}</span>
+                            <Sparkles
+                              className="h-3.5 w-3.5 text-[#166D43] dark:text-[#4ADE80]"
+                              aria-hidden="true"
+                            />
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-muted">{copy.resultsSealSub}</p>
+                        </div>
+                      </div>
+
+                      <span
+                        dir="ltr"
+                        className="font-mono text-xs font-semibold tabular-nums text-[#166D43] dark:text-[#4ADE80]"
+                      >
+                        07 / 07 · 100%
+                      </span>
+                    </div>
+
                     {/* Interactive Segmented Industry Benchmark Switcher */}
                     <div className="flex flex-col gap-3 border-b border-hairline pb-6 lg:flex-row lg:items-center lg:justify-between">
                       <div>
@@ -824,7 +1301,7 @@ export default function DiagnosticFlowClient() {
                               role="tab"
                               aria-selected={isSelected}
                               onClick={() => handleSelectBenchmark(profile.id)}
-                              className={`relative min-h-9 shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer ${
+                              className={`relative min-h-9 shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer ${
                                 isSelected
                                   ? 'text-ink'
                                   : 'text-ink-muted hover:text-ink-secondary'
@@ -858,12 +1335,10 @@ export default function DiagnosticFlowClient() {
                         </div>
 
                         <div className="mt-4 flex flex-wrap items-baseline gap-4">
-                          <span
-                            dir="ltr"
-                            className="font-mono text-4xl font-semibold tabular-nums text-ink sm:text-5xl"
-                          >
-                            {evaluation.overallReadiness}%
-                          </span>
+                          <AnimatedReadinessScore
+                            target={evaluation.overallReadiness}
+                            reduced={prefersReduced}
+                          />
                           <span
                             className={`text-sm font-semibold tabular-nums ${getDeltaToneClass(evaluation.overallStandingKind)}`}
                           >
@@ -904,7 +1379,7 @@ export default function DiagnosticFlowClient() {
                               dir="ltr"
                               className={`mt-1 font-mono text-base font-semibold tabular-nums text-start sm:text-lg ${
                                 evaluation.overallGapToTop >= 0
-                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  ? 'text-[#166D43] dark:text-[#4ADE80]'
                                   : 'text-ink'
                               }`}
                             >
@@ -936,7 +1411,7 @@ export default function DiagnosticFlowClient() {
                           <button
                             type="button"
                             onClick={handleProceedToConsult}
-                            className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer"
+                            className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer"
                           >
                             <span>{copy.bookWithRoadmap}</span>
                             <ForwardArrow className="h-4 w-4" aria-hidden="true" />
@@ -971,7 +1446,7 @@ export default function DiagnosticFlowClient() {
                           <div className="text-end tabular-nums">
                             <span
                               dir="ltr"
-                              className="block font-mono text-sm font-semibold text-rose-600 dark:text-rose-300"
+                              className="block font-mono text-sm font-semibold text-[#C01212] dark:text-[#F87171]"
                             >
                               {evaluation.primaryBottleneck.percentage}%
                             </span>
@@ -1029,7 +1504,7 @@ export default function DiagnosticFlowClient() {
                           <div className="text-end tabular-nums">
                             <span
                               dir="ltr"
-                              className="block font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+                              className="block font-mono text-sm font-semibold text-[#166D43] dark:text-[#4ADE80]"
                             >
                               {evaluation.strongestPillar.percentage}%
                             </span>
@@ -1047,18 +1522,33 @@ export default function DiagnosticFlowClient() {
 
                     {/* Utility Actions Row */}
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-5 text-xs">
-                      <button
-                        type="button"
-                        onClick={handleCopyBrief}
-                        className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
-                      >
-                        {copiedBrief ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copiedBrief ? copy.copiedBrief : copy.copyBrief}</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-5">
+                        <button
+                          type="button"
+                          onClick={handleCopyBrief}
+                          className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
+                        >
+                          {copiedBrief ? (
+                            <Check className="h-3.5 w-3.5 text-[#166D43] dark:text-[#4ADE80]" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>{copiedBrief ? copy.copiedBrief : copy.copyBrief}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleShareBrief}
+                          className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink-secondary transition-colors hover:text-ink whitespace-nowrap cursor-pointer"
+                        >
+                          {sharedBrief ? (
+                            <Check className="h-3.5 w-3.5 text-[#166D43] dark:text-[#4ADE80]" />
+                          ) : (
+                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>{sharedBrief ? copy.sharedBrief : copy.shareBrief}</span>
+                        </button>
+                      </div>
 
                       <button
                         type="button"
@@ -1149,10 +1639,10 @@ export default function DiagnosticFlowClient() {
                                 <span
                                   className={
                                     entry.statusKind === 'constraint'
-                                      ? 'font-medium text-rose-600 dark:text-rose-300'
+                                      ? 'font-medium text-[#C01212] dark:text-[#F87171]'
                                       : entry.statusKind === 'emerging'
-                                        ? 'font-medium text-amber-700 dark:text-amber-300'
-                                        : 'font-medium text-emerald-700 dark:text-emerald-300'
+                                        ? 'font-medium text-[#9A5B00] dark:text-[#FBBF24]'
+                                        : 'font-medium text-[#166D43] dark:text-[#4ADE80]'
                                   }
                                 >
                                   {entry.statusLabel}
@@ -1198,10 +1688,10 @@ export default function DiagnosticFlowClient() {
                                   }
                                   className={`h-full w-full origin-left rounded-full ${
                                     entry.statusKind === 'constraint'
-                                      ? 'bg-rose-500'
+                                      ? 'bg-[#E53935] dark:bg-[#F87171]'
                                       : entry.statusKind === 'emerging'
-                                        ? 'bg-accent'
-                                        : 'bg-emerald-500'
+                                        ? 'bg-[#9A5B00] dark:bg-[#FBBF24]'
+                                        : 'bg-[#1F9D61] dark:bg-[#4ADE80]'
                                   }`}
                                 />
                               </div>
@@ -1389,7 +1879,7 @@ export default function DiagnosticFlowClient() {
                           <div>
                             <Link
                               href={`/portfolio/${study.slug}`}
-                              className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                              className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                             >
                               <CaseStudyMedia
                                 src={study.image}

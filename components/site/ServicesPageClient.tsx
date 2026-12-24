@@ -50,14 +50,14 @@ export default function ServicesPageClient() {
             <div className="flex flex-wrap items-center gap-3 lg:justify-end">
               <Link
                 href="/diagnostic"
-                className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 <span>{copy.ctaPrimary}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/contact"
-                className="btn-secondary-noora inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="btn-secondary-noora inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 {copy.ctaSecondary}
               </Link>
@@ -84,7 +84,7 @@ export default function ServicesPageClient() {
                   <a
                     key={node.id}
                     href={`#stage-${node.id}`}
-                    className="inline-flex items-center gap-1.5 py-1 text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 py-1 text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                   >
                     <span dir="ltr" className="font-mono tabular-nums text-ink-muted/70">
                       {node.stageNumber}
@@ -198,7 +198,7 @@ export default function ServicesPageClient() {
                       <div className="mt-6 flex flex-wrap items-center gap-5">
                         <Link
                           href={`/contact?topic=${encodeURIComponent(node.id)}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                         >
                           <span>
                             {isRtl
@@ -210,7 +210,7 @@ export default function ServicesPageClient() {
 
                         <Link
                           href={`/?stage=${encodeURIComponent(node.id)}#journey`}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                         >
                           <span>{copy.inspectIn3D}</span>
                           <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -297,7 +297,7 @@ export default function ServicesPageClient() {
                 </p>
                 <Link
                   href="/contact"
-                  className="btn-secondary-noora mt-6 inline-flex min-h-10 items-center gap-2 px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                  className="btn-secondary-noora mt-6 inline-flex min-h-10 items-center gap-2 px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                 >
                   <span>{copy.faqBtn}</span>
                   <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />

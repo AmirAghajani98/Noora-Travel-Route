@@ -40,7 +40,7 @@ export default function PortfolioPreviewSection() {
 
           <Link
             href="/portfolio"
-            className="btn-secondary-noora inline-flex min-h-10 items-center gap-2 self-start px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap lg:self-auto"
+            className="btn-secondary-noora inline-flex min-h-10 items-center gap-2 self-start px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap lg:self-auto"
           >
             <span>{homeCopy.portfolioAllBtn}</span>
             <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -56,7 +56,7 @@ export default function PortfolioPreviewSection() {
               <div>
                 <Link
                   href={`/portfolio/${study.slug}`}
-                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                 >
                   <CaseStudyMedia
                     src={study.image}
@@ -85,7 +85,7 @@ export default function PortfolioPreviewSection() {
                 <h3 className="mt-2.5 font-display text-lg font-semibold leading-snug text-ink [text-wrap:balance]">
                   <Link
                     href={`/portfolio/${study.slug}`}
-                    className="transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                    className="transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                   >
                     {study.title}
                   </Link>
@@ -101,7 +101,7 @@ export default function PortfolioPreviewSection() {
 
                 <Link
                   href={`/portfolio/${study.slug}`}
-                  className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0"
                 >
                   <span>{homeCopy.details}</span>
                   <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />

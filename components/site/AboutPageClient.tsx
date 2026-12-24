@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import CaseStudyMedia from '@/components/site/CaseStudyMedia';
 import {
@@ -79,7 +80,7 @@ export default function AboutPageClient() {
                   dir="ltr"
                   className="font-mono text-2xl font-semibold tabular-nums text-ink text-start"
                 >
-                  04
+                  03
                 </dd>
                 <dt className="mt-2 text-sm font-medium text-ink-secondary">{copy.fact2Title}</dt>
                 <p className="mt-1 text-xs leading-6 text-ink-muted">
@@ -186,7 +187,7 @@ export default function AboutPageClient() {
             <MotionStagger
               as="ol"
               stagger={0.075}
-              className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2"
+              className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3"
             >
               {teamMembers.map((member) => (
                 <MotionStaggerItem
@@ -194,16 +195,37 @@ export default function AboutPageClient() {
                   as="li"
                   className="soft-dark-card flex flex-col justify-between p-6 sm:p-7"
                 >
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-display text-lg font-semibold text-ink">
-                        {member.name}
-                      </h3>
-                      <p className="mt-1 text-xs font-medium text-ink-muted">{member.role}</p>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      {member.avatar ? (
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-hairline bg-canvas-alt">
+                          <Image
+                            src={member.avatar}
+                            alt={member.name}
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas-alt text-sm font-semibold text-ink-secondary"
+                        >
+                          {member.initials}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="font-display text-lg font-semibold text-ink truncate">
+                          {member.name}
+                        </h3>
+                        <p className="mt-1 text-xs font-medium text-ink-muted">{member.role}</p>
+                      </div>
                     </div>
                     <span
                       dir="ltr"
-                      className="font-mono text-xs font-medium tabular-nums text-ink-muted"
+                      className="font-mono text-xs font-medium tabular-nums text-ink-muted shrink-0"
                     >
                       {member.index}
                     </span>
@@ -231,14 +253,14 @@ export default function AboutPageClient() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href="/contact"
-                className="btn-primary-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 <span>{copy.ctaPrimary}</span>
                 <ActionArrow className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/portfolio"
-                className="btn-secondary-noora inline-flex min-h-11 items-center px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="btn-secondary-noora inline-flex min-h-11 items-center px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 {copy.ctaSecondary}
               </Link>

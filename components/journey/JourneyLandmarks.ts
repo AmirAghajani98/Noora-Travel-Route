@@ -29,12 +29,13 @@ export interface JourneyLandmarksHandle {
     preset: ResponsiveScenePreset,
     reducedMotion: boolean,
     lightBlend: number,
-  ): void;
+    delta?: number,
+  ): boolean;
   dispose(): void;
 }
 
-const _darkSilverRing = new THREE.Color(0xe2e8f0);
-const _lightSlateRing = new THREE.Color(0x475569);
+const _darkSilverRing = new THREE.Color(0x94a3b8);
+const _lightSlateRing = new THREE.Color(0x526074);
 
 interface WaypointRuntime {
   readonly config: JourneyLandmarkConfig;
@@ -76,6 +77,7 @@ export function createJourneyLandmarks(
   const loadedTextures: THREE.Texture[] = [];
   let isDisposed = false;
   let isLightBlendingActive = false;
+  let lastThemeBlend = -1;
 
   const textureLoader = new THREE.TextureLoader();
 
@@ -147,7 +149,7 @@ export function createJourneyLandmarks(
     beaconRoot.name = `journey-waypoint-${cfg.nodeId}`;
 
     const coreMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
+      color: 0xf1f5f9,
       emissive: cfg.accentHex,
       emissiveIntensity: 1.45,
       roughness: 0.16,
@@ -316,9 +318,22 @@ export function createJourneyLandmarks(
     hitProxies,
     nodePositions,
     markerAnchorPositions,
-    update(progress, elapsed, activeNodeId, hoveredNodeId, preset, reducedMotion, lightBlend) {
+    update(
+      progress,
+      elapsed,
+      activeNodeId,
+      hoveredNodeId,
+      preset,
+      reducedMotion,
+      lightBlend,
+      delta = 1 / 60,
+    ) {
       const convergeT = smootherstep(0.74, 0.885, progress);
       const ecosystemComplete = smoothstep(0.84, 0.95, progress);
+      const dt = Math.min(Math.max(delta, 0), 0.05);
+      const focusAlpha = dt === 0 ? 1 : 1 - Math.exp(-(reducedMotion ? 22 : 9.0) * dt);
+      const spriteAlpha = dt === 0 ? 1 : 1 - Math.exp(-(reducedMotion ? 22 : 10.5) * dt);
+      let anyAnimating = false;
 
       const wantLightBlending = lightBlend > 0.5;
       if (wantLightBlending !== isLightBlendingActive) {
@@ -339,6 +354,11 @@ export function createJourneyLandmarks(
           rt.focusHaloMat.needsUpdate = true;
           rt.tetherMat.needsUpdate = true;
         }
+      }
+
+      const themeDirty = Math.abs(lightBlend - lastThemeBlend) > 0.0004;
+      if (themeDirty) {
+        lastThemeBlend = lightBlend;
       }
 
       for (let i = 0; i < runtimes.length; i++) {
@@ -377,7 +397,13 @@ export function createJourneyLandmarks(
         const isHovered = hoveredNodeId === cfg.nodeId;
 
         const targetFocus = isActive ? 1.0 : isHovered ? 0.72 : ecosystemComplete * 0.42;
-        rt.smoothedFocus += (targetFocus - rt.smoothedFocus) * (reducedMotion ? 0.5 : 0.14);
+        const focusDiff = targetFocus - rt.smoothedFocus;
+        if (Math.abs(focusDiff) < 0.002) {
+          rt.smoothedFocus = targetFocus;
+        } else {
+          rt.smoothedFocus += focusDiff * focusAlpha;
+          anyAnimating = true;
+        }
 
         const journeyPresence = THREE.MathUtils.lerp(1.08, 0.86, convergeT);
         const finalScale =
@@ -386,7 +412,13 @@ export function createJourneyLandmarks(
 
         if (rt.artworkLoaded) {
           const targetOpacity = 0.88 + rt.smoothedFocus * 0.12;
-          rt.artworkMat.opacity += (targetOpacity - rt.artworkMat.opacity) * 0.16;
+          const opDiff = targetOpacity - rt.artworkMat.opacity;
+          if (Math.abs(opDiff) < 0.002) {
+            rt.artworkMat.opacity = targetOpacity;
+          } else {
+            rt.artworkMat.opacity += opDiff * spriteAlpha;
+            anyAnimating = true;
+          }
           const spriteSize = THREE.MathUtils.lerp(1.62, 1.32, convergeT) * (1 + rt.smoothedFocus * 0.08);
           rt.artworkSprite.scale.set(spriteSize, spriteSize, 1);
         } else {
@@ -409,8 +441,10 @@ export function createJourneyLandmarks(
         }
 
         // Keep silver accent rings crisp on both obsidian dark and pearl light backgrounds
-        rt.innerOrbitMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
-        rt.padInnerRingMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
+        if (themeDirty) {
+          rt.innerOrbitMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
+          rt.padInnerRingMat.color.copy(_darkSilverRing).lerp(_lightSlateRing, lightBlend);
+        }
 
         rt.outerOrbitMat.opacity =
           (0.24 + activation * 0.2 + rt.smoothedFocus * 0.3) *
@@ -435,6 +469,8 @@ export function createJourneyLandmarks(
           }
         }
       }
+
+      return anyAnimating;
     },
     dispose() {
       isDisposed = true;

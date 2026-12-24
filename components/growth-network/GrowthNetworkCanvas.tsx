@@ -84,14 +84,14 @@ export default function GrowthNetworkCanvas({
   }, [reducedMotion]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#070B18]">
+    <div className="relative h-full w-full overflow-hidden bg-[#0B1120]">
       {/* Subtle architectural radial atmosphere behind canvas */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 68% 58% at 50% 48%, rgba(17, 27, 56, 0.72) 0%, rgba(11, 16, 36, 0.35) 55%, rgba(7, 11, 24, 0) 100%)',
+            'radial-gradient(ellipse 68% 58% at 50% 48%, rgba(27, 38, 64, 0.68) 0%, rgba(19, 28, 49, 0.36) 55%, rgba(11, 17, 32, 0) 100%)',
         }}
       />
 
@@ -105,15 +105,15 @@ export default function GrowthNetworkCanvas({
 
       {/* Graceful fallback if WebGL is unavailable or context is lost */}
       {fallbackActive && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#070B18] p-6">
-          <div className="w-full max-w-3xl rounded-xl border border-[#1E293B] bg-[#0B1024] p-6 sm:p-8">
-            <p className="font-mono text-xs tracking-wider text-[#8B5CF6]">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#0B1120] p-6">
+          <div className="w-full max-w-3xl rounded-xl border border-[#2A3856] bg-[#131C31] p-6 sm:p-8">
+            <p className="font-mono text-xs tracking-wider text-[#22C7E5]">
               NOORATEAM GROWTH ARCHITECTURE
             </p>
-            <h2 className="mt-2 font-display text-2xl font-semibold text-[#F8FAFC]">
+            <h2 className="mt-2 font-display text-2xl font-semibold text-[#F1F5F9]">
               Seven Connected Pillars of Sustainable Growth
             </h2>
-            <p className="mt-2 text-sm text-[#A8B3C7]">
+            <p className="mt-2 text-sm text-[#CBD5E1]">
               Interactive WebGL rendering is unavailable on this device. Explore the seven
               interconnected stages of the NOORATEAM growth system below.
             </p>
@@ -121,12 +121,12 @@ export default function GrowthNetworkCanvas({
               {GROWTH_NODES.map((node) => (
                 <li
                   key={node.id}
-                  className="rounded-lg border border-[#1E293B] bg-[#070B18]/80 px-4 py-3"
+                  className="rounded-lg border border-[#2A3856] bg-[#0B1120]/80 px-4 py-3"
                 >
-                  <div className="font-mono text-xs text-[#3B82F6]">
+                  <div className="font-mono text-xs text-[#6B8EFF]">
                     {node.stageNumber} / {node.name}
                   </div>
-                  <p className="mt-1 text-sm text-[#F8FAFC]">{node.headline}</p>
+                  <p className="mt-1 text-sm text-[#F1F5F9]">{node.headline}</p>
                 </li>
               ))}
             </ol>

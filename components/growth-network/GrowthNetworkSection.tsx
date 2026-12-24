@@ -15,10 +15,10 @@ const GrowthNetworkCanvas = dynamic(() => import('./GrowthNetworkCanvas'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex h-full w-full items-center justify-center bg-[#070B18]"
+      className="flex h-full w-full items-center justify-center bg-[#0B1120]"
       aria-busy="true"
     >
-      <div className="h-16 w-16 rounded-full border border-[#1E293B] border-t-[#8B5CF6]/70 animate-spin" />
+      <div className="h-16 w-16 rounded-full border border-[#2A3856] border-t-[#6B8EFF] animate-spin" />
     </div>
   ),
 });
@@ -197,8 +197,8 @@ export default function GrowthNetworkSection() {
       aria-label="NOORATEAM Interactive 3D Business Growth Network"
       className={
         reducedMotion
-          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#070B18]'
-          : 'relative h-[480vh] w-full bg-[#070B18] md:h-[580vh]'
+          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#0B1120]'
+          : 'relative h-[480vh] w-full bg-[#0B1120] md:h-[580vh]'
       }
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">

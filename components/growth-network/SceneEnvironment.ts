@@ -32,9 +32,9 @@ function createSoftParticleTexture(): THREE.CanvasTexture {
       size / 2,
       size / 2,
     );
-    grad.addColorStop(0, 'rgba(226, 232, 240, 0.95)');
-    grad.addColorStop(0.35, 'rgba(139, 92, 246, 0.45)');
-    grad.addColorStop(1, 'rgba(7, 11, 24, 0)');
+    grad.addColorStop(0, 'rgba(241, 245, 249, 0.95)');
+    grad.addColorStop(0.35, 'rgba(107, 142, 255, 0.45)');
+    grad.addColorStop(1, 'rgba(11, 17, 32, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -66,10 +66,10 @@ export function createSceneEnvironment(
   pmremGenerator.dispose();
 
   // Lighting rig: cool atmospheric hemisphere + calibrated key + subtle violet/blue rim lights
-  const hemiLight = new THREE.HemisphereLight(0x526ba8, 0x090e1f, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0x64748b, 0x0b1120, 0.72);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xe4eeff, 1.85);
+  const keyLight = new THREE.DirectionalLight(0xf1f5f9, 1.85);
   keyLight.position.set(6.5, 8.2, 9.0);
   scene.add(keyLight);
 

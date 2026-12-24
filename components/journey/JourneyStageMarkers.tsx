@@ -8,6 +8,7 @@ import {
 import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
 import { getGrowthNodeCopy, UI_COPY } from '@/lib/i18n';
 import type { ProjectedStageMarker } from './JourneyController';
+import { ACCENT_STYLES } from './stage-icons';
 
 export interface JourneyStageMarkersHandle {
   updateMarkers(markers: readonly ProjectedStageMarker[], viewportWidth: number): void;
@@ -34,6 +35,14 @@ export default function JourneyStageMarkers({
   onHoverNode,
 }: JourneyStageMarkersProps) {
   const itemRefs = useRef<Partial<Record<GrowthNodeId, HTMLButtonElement | null>>>({});
+  const lastStateRef = useRef<
+    Partial<
+      Record<
+        GrowthNodeId,
+        { show: boolean; transform: string; opacity: string; zIndex: string; pe: string }
+      >
+    >
+  >({});
   const { lang } = useSitePreferences();
   const journeyCopy = UI_COPY[lang].journey;
 
@@ -43,35 +52,86 @@ export default function JourneyStageMarkers({
       updateMarkers(markers, viewportWidth) {
         const isMobile = viewportWidth < 768;
 
-        let allowedSet: Set<GrowthNodeId> | null = null;
+        // Zero-allocation top-2 selection for compact mobile screens
+        let mobileBestA: GrowthNodeId | null = null;
+        let mobileBestB: GrowthNodeId | null = null;
         if (isMobile) {
-          const candidates = markers
-            .filter((m) => m.visible)
-            .sort((a, b) => {
-              if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-              if (a.isHovered !== b.isHovered) return a.isHovered ? -1 : 1;
-              return a.distance - b.distance;
-            })
-            .slice(0, 2);
-          allowedSet = new Set(candidates.map((c) => c.nodeId));
+          let scoreA = Infinity;
+          let scoreB = Infinity;
+          for (let i = 0; i < markers.length; i++) {
+            const m = markers[i];
+            if (!m.visible) continue;
+            const rank = (m.isActive ? -2000 : m.isHovered ? -1000 : 0) + m.distance;
+            if (rank < scoreA) {
+              scoreB = scoreA;
+              mobileBestB = mobileBestA;
+              scoreA = rank;
+              mobileBestA = m.nodeId;
+            } else if (rank < scoreB) {
+              scoreB = rank;
+              mobileBestB = m.nodeId;
+            }
+          }
         }
 
+        const cache = lastStateRef.current;
         for (let i = 0; i < markers.length; i++) {
           const m = markers[i];
           const el = itemRefs.current[m.nodeId];
           if (!el) continue;
 
-          const show = m.visible && (!allowedSet || allowedSet.has(m.nodeId));
+          const show =
+            m.visible && (!isMobile || m.nodeId === mobileBestA || m.nodeId === mobileBestB);
+          const prev = cache[m.nodeId];
+
           if (!show) {
-            el.style.opacity = '0';
-            el.style.pointerEvents = 'none';
+            if (!prev || prev.show) {
+              el.style.opacity = '0';
+              el.style.pointerEvents = 'none';
+              el.style.willChange = 'auto';
+              cache[m.nodeId] = {
+                show: false,
+                transform: prev?.transform ?? '',
+                opacity: '0',
+                zIndex: prev?.zIndex ?? '',
+                pe: 'none',
+              };
+            }
             continue;
           }
 
-          el.style.transform = `translate3d(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${m.scale.toFixed(3)})`;
-          el.style.opacity = m.opacity.toFixed(3);
-          el.style.zIndex = String(m.zIndex);
-          el.style.pointerEvents = m.opacity > 0.25 ? 'auto' : 'none';
+          const transform = `translate3d(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${m.scale.toFixed(3)})`;
+          const opacity = m.opacity.toFixed(3);
+          const zIndex = String(m.zIndex);
+          const pe = m.opacity > 0.25 ? 'auto' : 'none';
+
+          if (
+            prev &&
+            prev.show &&
+            prev.transform === transform &&
+            prev.opacity === opacity &&
+            prev.zIndex === zIndex &&
+            prev.pe === pe
+          ) {
+            continue;
+          }
+
+          if (!prev || !prev.show) {
+            el.style.willChange = 'transform, opacity';
+          }
+          if (!prev || prev.transform !== transform) {
+            el.style.transform = transform;
+          }
+          if (!prev || prev.opacity !== opacity) {
+            el.style.opacity = opacity;
+          }
+          if (!prev || prev.zIndex !== zIndex) {
+            el.style.zIndex = zIndex;
+          }
+          if (!prev || prev.pe !== pe) {
+            el.style.pointerEvents = pe;
+          }
+          cache[m.nodeId] = { show: true, transform, opacity, zIndex, pe };
         }
       },
     }),
@@ -88,6 +148,7 @@ export default function JourneyStageMarkers({
         const isHovered = hoveredNodeId === node.id;
         const isHighlighted = isActive || isHovered;
         const nodeCopy = getGrowthNodeCopy(node.id, lang);
+        const accentStyle = ACCENT_STYLES[node.accent];
 
         return (
           <button
@@ -108,19 +169,19 @@ export default function JourneyStageMarkers({
               pointerEvents: 'none',
               transform: 'translate3d(-999px, -999px, 0)',
             }}
-            className="group absolute left-0 top-0 flex flex-col items-center will-change-transform focus-visible:outline-none cursor-pointer"
+            className="group absolute left-0 top-0 flex flex-col items-center focus-visible:outline-none cursor-pointer"
           >
             {/* Quiet Minimal Spatial Label */}
             <div
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-150 ${
                 isHighlighted
-                  ? 'border-slate-900/25 bg-white/95 text-slate-950 shadow-sm dark:border-white/30 dark:bg-[#0B1226]/92 dark:text-[#F8FAFC]'
-                  : 'border-slate-900/12 bg-white/88 text-slate-700 hover:border-slate-900/25 hover:text-slate-950 dark:border-white/[0.12] dark:bg-[#080E20]/82 dark:text-[#CBD5E1] dark:hover:border-white/25 dark:hover:text-[#F8FAFC]'
+                  ? 'border-[#1D40B5] bg-white/95 text-[#0F172A] shadow-sm dark:border-[#6B8EFF] dark:bg-[#1B2640]/94 dark:text-[#F1F5F9]'
+                  : 'border-[#74849B]/55 bg-white/90 text-[#334155] hover:border-[#2550E5] hover:text-[#0F172A] dark:border-[#64748B]/75 dark:bg-[#131C31]/88 dark:text-[#CBD5E1] dark:hover:border-[#6B8EFF] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <span
                 dir="ltr"
-                className="font-mono text-[10px] font-medium tabular-nums text-slate-500 dark:text-[#94A3B8]"
+                className="font-mono text-[10px] font-medium tabular-nums text-[#526074] dark:text-[#94A3B8]"
               >
                 {node.stageNumber}
               </span>
@@ -129,19 +190,17 @@ export default function JourneyStageMarkers({
               </span>
             </div>
 
-            {/* Subtle Neutral Stem + Pinpoint */}
+            {/* Subtle Neutral Stem + Semantic Pinpoint */}
             <span
               aria-hidden="true"
-              className={`w-px bg-gradient-to-b from-slate-500/45 to-slate-500/5 transition-all duration-150 dark:from-white/35 dark:to-white/5 ${
+              className={`w-px bg-gradient-to-b from-[#74849B]/55 to-[#74849B]/10 transition-all duration-150 dark:from-[#94A3B8]/50 dark:to-[#94A3B8]/10 ${
                 isActive ? 'h-4 opacity-90' : isHighlighted ? 'h-3.5 opacity-70' : 'h-2.5 opacity-40'
               }`}
             />
             <span
               aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full transition-transform duration-150 ${
-                isHighlighted
-                  ? 'scale-125 bg-slate-900 dark:bg-[#F8FAFC]'
-                  : 'bg-slate-500/65 dark:bg-white/55'
+              className={`h-1.5 w-1.5 rounded-full transition-transform duration-150 ${accentStyle.dotBg} ${
+                isHighlighted ? 'scale-125 opacity-100' : 'opacity-75'
               }`}
             />
           </button>

@@ -118,15 +118,15 @@ export default function JourneyCanvas({
       : 'تجربه سه‌بعدی تعاملی از مسیر ریبون نوری رشد کسب‌وکار در نوراتیم در هفت ایستگاه متصل تا اکوسیستم یکپارچه';
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#EEF2F8] transition-colors duration-300 dark:bg-[#070B18]">
+    <div className="relative h-full w-full overflow-hidden bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]">
       {/* Soft atmospheric radial glow calibrated for active theme */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           background: isLight
-            ? 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(255, 255, 255, 0.42) 0%, rgba(226, 232, 240, 0.16) 58%, rgba(238, 242, 248, 0) 100%)'
-            : 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(24, 38, 82, 0.56) 0%, rgba(11, 17, 38, 0.28) 58%, rgba(7, 11, 24, 0) 100%)',
+            ? 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(255, 255, 255, 0.52) 0%, rgba(228, 235, 255, 0.24) 58%, rgba(247, 249, 252, 0) 100%)'
+            : 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(27, 38, 64, 0.42) 0%, rgba(19, 28, 49, 0.28) 58%, rgba(11, 17, 32, 0) 100%)',
         }}
       />
 

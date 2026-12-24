@@ -20,28 +20,28 @@ const _lookMat = new THREE.Matrix4();
 const _scale = new THREE.Vector3();
 const _matrix = new THREE.Matrix4();
 
-// Dark-mode cinematic dual-tone circular tunnel palette (Cool Ice-Cyan + Warm Amber -> Summit Cyan/Violet)
-const _coolCyanNeon = new THREE.Color(0x38bdf8);
-const _coolCyanCore = new THREE.Color(0xe0f2fe);
-const _warmAmberNeon = new THREE.Color(0xf59e0b);
-const _warmAmberCore = new THREE.Color(0xfef3c7);
-const _summitVioletNeon = new THREE.Color(GROWTH_COLORS.violetHex);
-const _summitVioletCore = new THREE.Color(0xe9d5ff);
-const _summitCyanNeon = new THREE.Color(GROWTH_COLORS.cyanHex);
-const _summitCyanCore = new THREE.Color(0xcffafe);
+// Dark-mode neutral navy tunnel rails (Primary Indigo + Automation Cyan -> AI Violet summit)
+const _coolCyanNeon = new THREE.Color(GROWTH_COLORS.primaryBlueBrightHex);
+const _coolCyanCore = new THREE.Color(0xcbd5e1);
+const _warmAmberNeon = new THREE.Color(GROWTH_COLORS.secondaryCyanBrightHex);
+const _warmAmberCore = new THREE.Color(0xf1f5f9);
+const _summitVioletNeon = new THREE.Color(GROWTH_COLORS.aiVioletHex);
+const _summitVioletCore = new THREE.Color(0xf1f5f9);
+const _summitCyanNeon = new THREE.Color(GROWTH_COLORS.secondaryCyanBrightHex);
+const _summitCyanCore = new THREE.Color(0xf1f5f9);
 
-// Light-mode high-contrast architectural gallery palette (Rich Sapphire-Cyan + Molten Amber -> Royal Violet/Teal)
-const _lightCyanNeon = new THREE.Color(0x0284c7);
-const _lightCyanCore = new THREE.Color(0x0ea5e9);
-const _lightAmberNeon = new THREE.Color(0xd97706);
-const _lightAmberCore = new THREE.Color(0xf59e0b);
-const _lightSummitVioletNeon = new THREE.Color(0x6d28d9);
-const _lightSummitVioletCore = new THREE.Color(0x7c3aed);
-const _lightSummitCyanNeon = new THREE.Color(0x0891b2);
-const _lightSummitCyanCore = new THREE.Color(0x06b6d4);
+// Light-mode architectural gallery palette (Primary Blue + Secondary Cyan -> AI Violet summit)
+const _lightCyanNeon = new THREE.Color(GROWTH_COLORS.primaryBlueHex);
+const _lightCyanCore = new THREE.Color(GROWTH_COLORS.primaryIndigoHex);
+const _lightAmberNeon = new THREE.Color(GROWTH_COLORS.secondaryCyanHex);
+const _lightAmberCore = new THREE.Color(0x00667a);
+const _lightSummitVioletNeon = new THREE.Color(GROWTH_COLORS.aiVioletLightHex);
+const _lightSummitVioletCore = new THREE.Color(GROWTH_COLORS.purpleHex);
+const _lightSummitCyanNeon = new THREE.Color(GROWTH_COLORS.primaryBlueHex);
+const _lightSummitCyanCore = new THREE.Color(GROWTH_COLORS.primaryIndigoHex);
 
-const _darkShellTint = new THREE.Color(0x16223c);
-const _lightShellTint = new THREE.Color(0xe6edf6);
+const _darkShellTint = new THREE.Color(0x131c31);
+const _lightShellTint = new THREE.Color(0xeef2f7);
 
 const _leftGlowScratch = new THREE.Color();
 const _leftCoreScratch = new THREE.Color();
@@ -81,7 +81,9 @@ function createCloudFloorShaderMaterial(options: {
   railUvLeft: number;
   railUvRight: number;
   additiveInDark: boolean;
+  isLowPowerMobile: boolean;
 }): THREE.ShaderMaterial {
+  const fbmOctaves = options.isLowPowerMobile ? 2 : 4;
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -158,7 +160,7 @@ function createCloudFloorShaderMaterial(options: {
         float val = 0.0;
         float amp = 0.52;
         mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < ${fbmOctaves}; i++) {
           val += amp * noise2D(p);
           p = rot * p * 2.04 + vec2(1.7, 3.1);
           amp *= 0.5;
@@ -170,11 +172,19 @@ function createCloudFloorShaderMaterial(options: {
 
       void main() {
         vec2 p = vec2(vUv.x * 3.6, vUv.y * 26.0) * uScale;
-        vec2 warp = vec2(
+        ${
+          options.isLowPowerMobile
+            ? `vec2 warp = vec2(
+          noise2D(p + vec2(0.0, -uTime * uDriftSpeed)),
+          noise2D(p + vec2(4.2, 1.9 - uTime * uDriftSpeed * 0.78))
+        );
+        float cloud = fbm(p + warp * 1.05 + vec2(uTime * 0.035, -uTime * uDriftSpeed * 1.12)) * 1.24;`
+            : `vec2 warp = vec2(
           fbm(p + vec2(0.0, -uTime * uDriftSpeed)),
           fbm(p + vec2(4.2, 1.9 - uTime * uDriftSpeed * 0.78))
         );
-        float cloud = fbm(p + warp * 1.15 + vec2(uTime * 0.035, -uTime * uDriftSpeed * 1.12));
+        float cloud = fbm(p + warp * 1.15 + vec2(uTime * 0.035, -uTime * uDriftSpeed * 1.12));`
+        }
 
         // Organic wispy edge fade so no hard geometric strip border is ever visible
         float centerDist = abs(vUv.x - 0.5) * 2.0;
@@ -192,13 +202,13 @@ function createCloudFloorShaderMaterial(options: {
         vec3 leftTint = mix(darkLeftTint, lightLeftTint, uLightMode);
         vec3 rightTint = mix(darkRightTint, lightRightTint, uLightMode);
 
-        vec3 darkDeepMist = vec3(0.11, 0.16, 0.28);
-        vec3 darkSoftHalo = vec3(0.56, 0.67, 0.84);
+        vec3 darkDeepMist = vec3(0.05, 0.08, 0.14);
+        vec3 darkSoftHalo = vec3(0.18, 0.25, 0.39);
         vec3 darkBase = mix(darkDeepMist, darkSoftHalo, smoothstep(0.32, 0.86, cloud));
 
-        // Daylight soft architectural mist: sculpted cool slate-pearl cloud shadow -> luminous white crest
-        vec3 lightDeepMist = vec3(0.70, 0.77, 0.88);
-        vec3 lightSoftHalo = vec3(0.98, 0.99, 1.00);
+        // Daylight neutral mist: cool slate-pearl cloud shadow -> crisp off-white crest
+        vec3 lightDeepMist = vec3(0.84, 0.87, 0.92);
+        vec3 lightSoftHalo = vec3(0.97, 0.98, 0.99);
         vec3 lightBase = mix(lightDeepMist, lightSoftHalo, smoothstep(0.30, 0.84, cloud));
 
         vec3 baseColor = mix(darkBase, lightBase, uLightMode);
@@ -358,22 +368,22 @@ function createCircularShellTexture(maxAnisotropy: number): THREE.CanvasTexture 
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    ctx.fillStyle = '#dde3ee';
+    ctx.fillStyle = '#d6dfeb';
     ctx.fillRect(0, 0, size, size);
 
     // Subtle smooth circumferential ring grooves matching cylindrical structural ribs
     for (let y = 0; y < size; y += 64) {
-      ctx.fillStyle = 'rgba(42, 54, 78, 0.22)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
       ctx.fillRect(0, y, size, 4);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.fillStyle = 'rgba(247, 249, 252, 0.24)';
       ctx.fillRect(0, y + 4, size, 2);
     }
 
     // Soft longitudinal brushed grain along tunnel depth
     for (let x = 0; x < size; x += 32) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.fillStyle = 'rgba(247, 249, 252, 0.09)';
       ctx.fillRect(x, 0, 1, size);
-      ctx.fillStyle = 'rgba(42, 54, 78, 0.05)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.05)';
       ctx.fillRect(x + 16, 0, 1, size);
     }
   }
@@ -530,6 +540,7 @@ interface DualToneTunnelBayRuntime {
 export function createJourneyPath(
   materials: GrowthMaterialLibrary,
   maxAnisotropy = 4,
+  isLowPowerMobile = false,
 ): JourneyPathHandle {
   const group = new THREE.Group();
   group.name = 'journey-circular-tunnel';
@@ -538,6 +549,8 @@ export function createJourneyPath(
   const ownMaterials: THREE.Material[] = [];
   const ownTextures: THREE.Texture[] = [];
   let isLightBlendingActive = false;
+  let lastThemeBlend = -1;
+  let lastProgress = -1;
 
   const pathVectors = JOURNEY_PATH_POINTS.map((p) => new THREE.Vector3(p.x, p.y, p.z));
   const curve = new THREE.CatmullRomCurve3(pathVectors, false, 'catmullrom', 0.5);
@@ -594,6 +607,7 @@ export function createJourneyPath(
     railUvLeft: (-neonRailOffset + lowerCloudHalfW) / (lowerCloudHalfW * 2),
     railUvRight: (neonRailOffset + lowerCloudHalfW) / (lowerCloudHalfW * 2),
     additiveInDark: false,
+    isLowPowerMobile,
   });
   const upperCloudMat = createCloudFloorShaderMaterial({
     opacity: 0.28,
@@ -603,6 +617,7 @@ export function createJourneyPath(
     railUvLeft: (-neonRailOffset + upperCloudHalfW) / (upperCloudHalfW * 2),
     railUvRight: (neonRailOffset + upperCloudHalfW) / (upperCloudHalfW * 2),
     additiveInDark: true,
+    isLowPowerMobile,
   });
   ownMaterials.push(lowerCloudMat, upperCloudMat);
 
@@ -1014,77 +1029,95 @@ export function createJourneyPath(
         }
       }
 
-      // Smooth outer cylindrical tunnel finish transition
-      tunnelShellMat.color.copy(_darkShellTint).lerp(_lightShellTint, lightBlend);
-      tunnelShellMat.metalness = THREE.MathUtils.lerp(0.72, 0.22, lightBlend);
-      tunnelShellMat.roughness = THREE.MathUtils.lerp(0.44, 0.54, lightBlend);
-      tunnelShellMat.envMapIntensity = THREE.MathUtils.lerp(0.82, 0.72, lightBlend);
+      const themeDirty = Math.abs(lightBlend - lastThemeBlend) > 0.0004;
+      const progressDirty = Math.abs(progress - lastProgress) > 0.0002;
+
+      if (themeDirty) {
+        lastThemeBlend = lightBlend;
+        // Smooth outer cylindrical tunnel finish transition
+        tunnelShellMat.color.copy(_darkShellTint).lerp(_lightShellTint, lightBlend);
+        tunnelShellMat.metalness = THREE.MathUtils.lerp(0.72, 0.22, lightBlend);
+        tunnelShellMat.roughness = THREE.MathUtils.lerp(0.44, 0.54, lightBlend);
+        tunnelShellMat.envMapIntensity = THREE.MathUtils.lerp(0.82, 0.72, lightBlend);
+
+        // Entrance portal dual-tone colors per theme
+        heroLeftCoreMat.color.copy(_coolCyanCore).lerp(_lightCyanCore, lightBlend);
+        heroLeftGlowMat.color.copy(_coolCyanNeon).lerp(_lightCyanNeon, lightBlend);
+        heroRightCoreMat.color.copy(_warmAmberCore).lerp(_lightAmberCore, lightBlend);
+        heroRightGlowMat.color.copy(_warmAmberNeon).lerp(_lightAmberNeon, lightBlend);
+        heroLeftCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
+        heroRightCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
+        heroLeftGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+        heroRightGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+
+        // Summit constellation ring tints
+        summitCoreMat.color.copy(_summitCyanCore).lerp(_lightSummitCyanCore, lightBlend);
+        summitGlowMat.color.copy(_summitCyanNeon).lerp(_lightSummitCyanNeon, lightBlend);
+        summitVioletMat.color.copy(_summitVioletNeon).lerp(_lightSummitVioletNeon, lightBlend);
+
+        for (let i = 0; i < animatedFloorMaterials.length; i++) {
+          animatedFloorMaterials[i].uniforms.uLightMode.value = lightBlend;
+        }
+      }
 
       // Stream cloud drift & synchronized neon side-line pulses smoothly forward
       const shaderTime = reducedMotion ? 0.45 : elapsed;
       for (let i = 0; i < animatedFloorMaterials.length; i++) {
         animatedFloorMaterials[i].uniforms.uTime.value = shaderTime;
-        animatedFloorMaterials[i].uniforms.uLightMode.value = lightBlend;
       }
 
-      // Entrance portal dual-tone colors per theme
-      heroLeftCoreMat.color.copy(_coolCyanCore).lerp(_lightCyanCore, lightBlend);
-      heroLeftGlowMat.color.copy(_coolCyanNeon).lerp(_lightCyanNeon, lightBlend);
-      heroRightCoreMat.color.copy(_warmAmberCore).lerp(_lightAmberCore, lightBlend);
-      heroRightGlowMat.color.copy(_warmAmberNeon).lerp(_lightAmberNeon, lightBlend);
-      heroLeftCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
-      heroRightCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
-      heroLeftGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
-      heroRightGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+      if (themeDirty || progressDirty) {
+        lastProgress = progress;
+        summitCoreMat.opacity =
+          (0.18 + summitBlend * 0.62) * THREE.MathUtils.lerp(1.0, 0.85, lightBlend);
+        summitGlowMat.opacity =
+          (0.1 + summitBlend * 0.26) * THREE.MathUtils.lerp(1.0, 0.55, lightBlend);
+        summitVioletMat.opacity =
+          (0.14 + summitBlend * 0.3) * THREE.MathUtils.lerp(1.0, 0.9, lightBlend);
 
-      // Summit constellation rings
-      summitCoreMat.color.copy(_summitCyanCore).lerp(_lightSummitCyanCore, lightBlend);
-      summitGlowMat.color.copy(_summitCyanNeon).lerp(_lightSummitCyanNeon, lightBlend);
-      summitVioletMat.color.copy(_summitVioletNeon).lerp(_lightSummitVioletNeon, lightBlend);
-      summitCoreMat.opacity = (0.18 + summitBlend * 0.62) * THREE.MathUtils.lerp(1.0, 0.85, lightBlend);
-      summitGlowMat.opacity = (0.1 + summitBlend * 0.26) * THREE.MathUtils.lerp(1.0, 0.55, lightBlend);
-      summitVioletMat.opacity = (0.14 + summitBlend * 0.3) * THREE.MathUtils.lerp(1.0, 0.9, lightBlend);
+        // Calm distance-attenuated circular tunnel rings: crisp near active station, soft in depth
+        for (let i = 0; i < tunnelBays.length; i++) {
+          const bay = tunnelBays[i];
+          const distT = bay.t - (progress + 0.045);
+          const proximity = Math.exp(-(distT * distT) * 42);
+          const farFade = Math.exp(-(distT * distT) * 7.5);
 
-      // Calm distance-attenuated circular tunnel rings: crisp near active station, soft in depth
-      for (let i = 0; i < tunnelBays.length; i++) {
-        const bay = tunnelBays[i];
-        const distT = bay.t - (progress + 0.045);
-        const proximity = Math.exp(-(distT * distT) * 42);
-        const farFade = Math.exp(-(distT * distT) * 7.5);
+          if (themeDirty) {
+            const baySummitShift = smoothstep(0.66, 0.83, bay.t);
 
-        const baySummitShift = smoothstep(0.66, 0.83, bay.t);
+            _leftGlowScratch.copy(_coolCyanNeon).lerp(_summitCyanNeon, baySummitShift);
+            _leftCoreScratch.copy(_coolCyanCore).lerp(_summitCyanCore, baySummitShift);
+            _rightGlowScratch.copy(_warmAmberNeon).lerp(_summitVioletNeon, baySummitShift);
+            _rightCoreScratch.copy(_warmAmberCore).lerp(_summitVioletCore, baySummitShift);
 
-        _leftGlowScratch.copy(_coolCyanNeon).lerp(_summitCyanNeon, baySummitShift);
-        _leftCoreScratch.copy(_coolCyanCore).lerp(_summitCyanCore, baySummitShift);
-        _rightGlowScratch.copy(_warmAmberNeon).lerp(_summitVioletNeon, baySummitShift);
-        _rightCoreScratch.copy(_warmAmberCore).lerp(_summitVioletCore, baySummitShift);
+            _leftGlowLightScratch.copy(_lightCyanNeon).lerp(_lightSummitCyanNeon, baySummitShift);
+            _leftCoreLightScratch.copy(_lightCyanCore).lerp(_lightSummitCyanCore, baySummitShift);
+            _rightGlowLightScratch.copy(_lightAmberNeon).lerp(_lightSummitVioletNeon, baySummitShift);
+            _rightCoreLightScratch.copy(_lightAmberCore).lerp(_lightSummitVioletCore, baySummitShift);
 
-        _leftGlowLightScratch.copy(_lightCyanNeon).lerp(_lightSummitCyanNeon, baySummitShift);
-        _leftCoreLightScratch.copy(_lightCyanCore).lerp(_lightSummitCyanCore, baySummitShift);
-        _rightGlowLightScratch.copy(_lightAmberNeon).lerp(_lightSummitVioletNeon, baySummitShift);
-        _rightCoreLightScratch.copy(_lightAmberCore).lerp(_lightSummitVioletCore, baySummitShift);
+            bay.leftGlowMat.color.copy(_leftGlowScratch).lerp(_leftGlowLightScratch, lightBlend);
+            bay.leftCoreMat.color.copy(_leftCoreScratch).lerp(_leftCoreLightScratch, lightBlend);
+            bay.rightGlowMat.color.copy(_rightGlowScratch).lerp(_rightGlowLightScratch, lightBlend);
+            bay.rightCoreMat.color.copy(_rightCoreScratch).lerp(_rightCoreLightScratch, lightBlend);
+          }
 
-        bay.leftGlowMat.color.copy(_leftGlowScratch).lerp(_leftGlowLightScratch, lightBlend);
-        bay.leftCoreMat.color.copy(_leftCoreScratch).lerp(_leftCoreLightScratch, lightBlend);
-        bay.rightGlowMat.color.copy(_rightGlowScratch).lerp(_rightGlowLightScratch, lightBlend);
-        bay.rightCoreMat.color.copy(_rightCoreScratch).lerp(_rightCoreLightScratch, lightBlend);
-
-        const baseCoreOpacity =
-          (0.16 * farFade + proximity * 0.76) * THREE.MathUtils.lerp(1.0, 0.82, lightBlend);
-        const baseGlowOpacity =
-          (0.04 * farFade + proximity * 0.26) * THREE.MathUtils.lerp(1.0, 0.52, lightBlend);
-        bay.leftCoreMat.opacity = baseCoreOpacity;
-        bay.leftGlowMat.opacity = baseGlowOpacity;
-        bay.rightCoreMat.opacity = baseCoreOpacity;
-        bay.rightGlowMat.opacity = baseGlowOpacity;
-
-        if (!reducedMotion) {
-          bay.ringGroup.rotation.z =
-            bay.baseRoll + Math.sin(elapsed * 0.18 + i * 0.45) * 0.045;
+          const baseCoreOpacity =
+            (0.16 * farFade + proximity * 0.76) * THREE.MathUtils.lerp(1.0, 0.82, lightBlend);
+          const baseGlowOpacity =
+            (0.04 * farFade + proximity * 0.26) * THREE.MathUtils.lerp(1.0, 0.52, lightBlend);
+          bay.leftCoreMat.opacity = baseCoreOpacity;
+          bay.leftGlowMat.opacity = baseGlowOpacity;
+          bay.rightCoreMat.opacity = baseCoreOpacity;
+          bay.rightGlowMat.opacity = baseGlowOpacity;
         }
       }
 
       if (!reducedMotion) {
+        for (let i = 0; i < tunnelBays.length; i++) {
+          const bay = tunnelBays[i];
+          bay.ringGroup.rotation.z =
+            bay.baseRoll + Math.sin(elapsed * 0.18 + i * 0.45) * 0.045;
+        }
         heroRingPivot.rotation.z = Math.sin(elapsed * 0.18) * 0.05;
         verticalCore.rotation.z = elapsed * 0.03;
       }

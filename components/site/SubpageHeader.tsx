@@ -50,7 +50,7 @@ export default function SubpageHeader({
                   {crumb.href ? (
                     <Link
                       href={crumb.href}
-                      className="transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                      className="transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                     >
                       {crumb.label}
                     </Link>

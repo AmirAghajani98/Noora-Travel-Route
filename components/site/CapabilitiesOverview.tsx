@@ -92,7 +92,7 @@ export default function CapabilitiesOverview() {
             </p>
             <Link
               href="/services"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
             >
               <span>{homeCopy.servicesFullLink}</span>
               <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -112,7 +112,7 @@ export default function CapabilitiesOverview() {
                 id={`service-stage-${node.id}`}
                 className={`soft-dark-card group flex flex-col justify-between p-6 sm:p-7 ${
                   isHighlighted
-                    ? 'ring-2 ring-[#7C3AED]/70 border-[#7C3AED]/50 dark:ring-[#A78BFA]/70 dark:border-[#A78BFA]/50'
+                    ? 'ring-2 ring-[#1D40B5]/70 border-[#1D40B5]/50 dark:ring-[#6B8EFF]/70 dark:border-[#6B8EFF]/50'
                     : ''
                 }`}
               >
@@ -140,7 +140,7 @@ export default function CapabilitiesOverview() {
                       type="button"
                       onClick={() => handleInspectNode(node.id)}
                       aria-label={`${homeCopy.viewInPathAria}: ${nodeCopy.label}`}
-                      className="inline-flex min-h-9 items-center gap-1 px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-9 items-center gap-1 px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{homeCopy.inPath}</span>
                       <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -165,7 +165,7 @@ export default function CapabilitiesOverview() {
                           <button
                             type="button"
                             onClick={() => handleJumpRelatedCard(relId)}
-                            className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
+                            className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] cursor-pointer"
                           >
                             {relCopy.label}
                           </button>
@@ -182,7 +182,7 @@ export default function CapabilitiesOverview() {
                   <button
                     type="button"
                     onClick={() => handleConsultNode(node.id)}
-                    className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer"
                   >
                     <span>{homeCopy.consult}</span>
                     <ActionArrow className="h-3 w-3" aria-hidden="true" />
@@ -197,7 +197,7 @@ export default function CapabilitiesOverview() {
             id={`service-stage-${capstoneNode.id}`}
             className={`soft-dark-card md:col-span-2 lg:col-span-3 p-6 sm:p-8 ${
               highlightedId === capstoneNode.id
-                ? 'ring-2 ring-[#7C3AED]/70 border-[#7C3AED]/50 dark:ring-[#A78BFA]/70 dark:border-[#A78BFA]/50'
+                ? 'ring-2 ring-[#1D40B5]/70 border-[#1D40B5]/50 dark:ring-[#6B8EFF]/70 dark:border-[#6B8EFF]/50'
                 : ''
             }`}
           >
@@ -242,7 +242,7 @@ export default function CapabilitiesOverview() {
                         <button
                           type="button"
                           onClick={() => handleJumpRelatedCard(relId)}
-                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] cursor-pointer"
+                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] cursor-pointer"
                         >
                           {relCopy.label}
                         </button>
@@ -284,7 +284,7 @@ export default function CapabilitiesOverview() {
                   <button
                     type="button"
                     onClick={() => handleConsultNode(capstoneNode.id)}
-                    className="btn-primary-noora inline-flex min-h-10 items-center gap-2 px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
+                    className="btn-primary-noora inline-flex min-h-10 items-center gap-2 px-5 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer"
                   >
                     <span>{homeCopy.consultIntelligence}</span>
                     <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,7 +292,7 @@ export default function CapabilitiesOverview() {
                   <button
                     type="button"
                     onClick={() => handleInspectNode(capstoneNode.id)}
-                    className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap cursor-pointer"
+                    className="btn-secondary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer"
                   >
                     <span>{homeCopy.viewInPathBtn}</span>
                     <InspectArrow className="h-3.5 w-3.5" aria-hidden="true" />

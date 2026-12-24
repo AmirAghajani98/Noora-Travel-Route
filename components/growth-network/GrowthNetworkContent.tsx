@@ -54,13 +54,13 @@ export default function GrowthNetworkContent({
                 transition={transitionConfig}
                 className="pointer-events-auto"
               >
-                <p className="font-mono text-xs tracking-wider text-[#A8B3C7]">
+                <p className="font-mono text-xs tracking-wider text-[#CBD5E1]">
                   NOORATEAM · BUSINESS GROWTH NETWORK
                 </p>
-                <h1 className="mt-3 font-display text-[clamp(2rem,3.6vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#F8FAFC] [text-wrap:balance]">
+                <h1 className="mt-3 font-display text-[clamp(2rem,3.6vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#F1F5F9] [text-wrap:balance]">
                   Growth, architected as a connected system.
                 </h1>
-                <p className="mt-3.5 max-w-md text-sm leading-relaxed text-[#A8B3C7] sm:text-base">
+                <p className="mt-3.5 max-w-md text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
                   Seven distinct business disciplines—initially independent—brought into spatial
                   and operational alignment as you scroll.
                 </p>
@@ -68,12 +68,12 @@ export default function GrowthNetworkContent({
                   <button
                     type="button"
                     onClick={onExploreStart}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#8B5CF6] px-4 py-2 text-sm font-medium text-[#F8FAFC] transition-colors hover:bg-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#FF6B1A] px-4 py-2 text-sm font-medium text-[#0B1120] transition-colors hover:bg-[#FF8C4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>Explore the System</span>
                     <ArrowDown className="h-4 w-4" aria-hidden="true" />
                   </button>
-                  <span className="font-mono text-xs text-[#64748B]">
+                  <span className="font-mono text-xs text-[#94A3B8]">
                     Scroll to assemble · 07 Stages
                   </span>
                 </div>
@@ -87,29 +87,31 @@ export default function GrowthNetworkContent({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                 transition={transitionConfig}
-                className="max-w-sm rounded-xl border border-[#1E293B]/90 bg-[#070B18]/84 px-5 py-4 sm:max-w-md"
+                className="max-w-sm rounded-xl border border-[#2A3856] bg-[#0B1120]/86 px-5 py-4 sm:max-w-md"
               >
                 <div className="flex items-center gap-2 font-mono text-xs tracking-wider">
                   <span
                     className={
                       activeNode.accent === 'cyan'
-                        ? 'text-[#22D3EE]'
-                        : activeNode.accent === 'blue'
-                          ? 'text-[#3B82F6]'
-                          : 'text-[#8B5CF6]'
+                        ? 'text-[#22C7E5]'
+                        : activeNode.accent === 'spark'
+                          ? 'text-[#FF8C4A]'
+                          : activeNode.accent === 'violet'
+                            ? 'text-[#A78BFA]'
+                            : 'text-[#6B8EFF]'
                     }
                   >
                     {activeNode.stageNumber}
                   </span>
-                  <span className="text-[#64748B]" aria-hidden="true">
+                  <span className="text-[#94A3B8]" aria-hidden="true">
                     /
                   </span>
-                  <span className="text-[#F8FAFC]">{activeNode.name}</span>
+                  <span className="text-[#F1F5F9]">{activeNode.name}</span>
                 </div>
-                <h2 className="mt-2 font-display text-xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-2xl [text-wrap:balance]">
+                <h2 className="mt-2 font-display text-xl font-semibold leading-snug tracking-tight text-[#F1F5F9] sm:text-2xl [text-wrap:balance]">
                   {activeNode.headline}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#A8B3C7]">
+                <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
                   {activeNode.concept}
                 </p>
               </motion.div>
@@ -122,19 +124,19 @@ export default function GrowthNetworkContent({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                 transition={transitionConfig}
-                className="pointer-events-auto max-w-md rounded-xl border border-[#22D3EE]/30 bg-[#070B18]/86 px-5 py-4"
+                className="pointer-events-auto max-w-md rounded-xl border border-[#22C7E5]/40 bg-[#0B1120]/88 px-5 py-4"
               >
                 <div className="flex items-center gap-2 font-mono text-xs tracking-wider">
-                  <span className="text-[#22D3EE]">07 / 07</span>
-                  <span className="text-[#64748B]" aria-hidden="true">
+                  <span className="text-[#22C7E5]">07 / 07</span>
+                  <span className="text-[#94A3B8]" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-[#F8FAFC]">INTEGRATED ECOSYSTEM</span>
+                  <span className="text-[#F1F5F9]">INTEGRATED ECOSYSTEM</span>
                 </div>
-                <h2 className="mt-2 font-display text-xl font-semibold leading-snug tracking-tight text-[#F8FAFC] sm:text-2xl [text-wrap:balance]">
+                <h2 className="mt-2 font-display text-xl font-semibold leading-snug tracking-tight text-[#F1F5F9] sm:text-2xl [text-wrap:balance]">
                   Every discipline reinforcing the next.
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#A8B3C7]">
+                <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
                   Foundation, presence, audience connection, conversion, optimization, expansion,
                   and intelligence operating as one coherent growth engine.
                 </p>
@@ -153,12 +155,12 @@ export default function GrowthNetworkContent({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 4 }}
                 transition={{ duration: 0.16 }}
-                className="rounded-lg border border-[#1E293B] bg-[#070B18]/88 px-3.5 py-2 text-right"
+                className="rounded-lg border border-[#2A3856] bg-[#131C31]/92 px-3.5 py-2 text-right"
               >
-                <div className="font-mono text-[11px] tracking-wider text-[#A8B3C7]">
+                <div className="font-mono text-[11px] tracking-wider text-[#CBD5E1]">
                   {hoveredNode.stageNumber} / {hoveredNode.name}
                 </div>
-                <div className="mt-0.5 text-xs text-[#64748B]">Click node to focus stage</div>
+                <div className="mt-0.5 text-xs text-[#94A3B8]">Click node to focus stage</div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -172,7 +174,7 @@ export default function GrowthNetworkContent({
           onClick={() => setDockCollapsed((prev) => !prev)}
           aria-expanded={!dockCollapsed}
           aria-controls="growth-network-stage-dock"
-          className="mb-1.5 inline-flex items-center gap-1.5 rounded-md border border-[#1E293B] bg-[#070B18]/90 px-3 py-1 font-mono text-[11px] text-[#A8B3C7] transition-colors hover:border-[#3B82F6]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] whitespace-nowrap cursor-pointer"
+          className="mb-1.5 inline-flex items-center gap-1.5 rounded-md border border-[#64748B] bg-[#131C31]/92 px-3 py-1 font-mono text-[11px] text-[#CBD5E1] transition-colors hover:border-[#6B8EFF] hover:text-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer"
         >
           {dockCollapsed ? (
             <>
@@ -190,12 +192,12 @@ export default function GrowthNetworkContent({
         {!dockCollapsed && (
           <div
             id="growth-network-stage-dock"
-            className="w-full rounded-xl border border-[#1E293B] bg-[#070B18]/92 px-3 py-2.5 sm:px-4"
+            className="w-full rounded-xl border border-[#2A3856] bg-[#0B1120]/94 px-3 py-2.5 sm:px-4"
           >
             {/* Continuous linear network formation bar */}
             <div className="mb-2.5 flex items-center gap-3">
               <div
-                className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-[#111B38]"
+                className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-[#1B2640]"
                 role="progressbar"
                 aria-label="Growth network formation progress"
                 aria-valuemin={0}
@@ -203,11 +205,11 @@ export default function GrowthNetworkContent({
                 aria-valuenow={progressPercent}
               >
                 <div
-                  className="h-full bg-gradient-to-r from-[#8B5CF6] via-[#3B82F6] to-[#22D3EE]"
+                  className="h-full bg-gradient-to-r from-[#2550E5] via-[#22C7E5] to-[#A78BFA]"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <span className="font-mono text-[11px] tabular-nums text-[#A8B3C7] whitespace-nowrap shrink-0">
+              <span className="font-mono text-[11px] tabular-nums text-[#CBD5E1] whitespace-nowrap shrink-0">
                 {String(progressPercent).padStart(3, '0')}%
               </span>
             </div>
@@ -230,12 +232,12 @@ export default function GrowthNetworkContent({
                     onClick={() => onSelectStage(node.focusProgress)}
                     aria-current={isSelected ? 'step' : undefined}
                     aria-label={`Jump to stage ${node.stageNumber}: ${node.name}`}
-                    className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer ${
+                    className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B8EFF] cursor-pointer ${
                       isSelected
-                        ? 'bg-[#111B38] text-[#F8FAFC] ring-1 ring-[#3B82F6]/60'
+                        ? 'bg-[#1B2640] text-[#F1F5F9] ring-1 ring-[#6B8EFF]'
                         : isPassed
-                          ? 'text-[#A8B3C7] hover:bg-[#0B1024] hover:text-[#F8FAFC]'
-                          : 'text-[#64748B] hover:bg-[#0B1024] hover:text-[#A8B3C7]'
+                          ? 'text-[#CBD5E1] hover:bg-[#131C31] hover:text-[#F1F5F9]'
+                          : 'text-[#94A3B8] hover:bg-[#131C31] hover:text-[#CBD5E1]'
                     }`}
                   >
                     <span className="font-mono text-[10px] tabular-nums leading-none">
@@ -253,10 +255,10 @@ export default function GrowthNetworkContent({
                 onClick={() => onSelectStage(0.97)}
                 aria-current={mode === 'ecosystem' ? 'step' : undefined}
                 aria-label="Jump to complete integrated ecosystem view"
-                className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22D3EE] cursor-pointer ${
+                className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B8EFF] cursor-pointer ${
                   mode === 'ecosystem'
-                    ? 'bg-[#111B38] text-[#22D3EE] ring-1 ring-[#22D3EE]/60'
-                    : 'text-[#64748B] hover:bg-[#0B1024] hover:text-[#A8B3C7]'
+                    ? 'bg-[#1B2640] text-[#22C7E5] ring-1 ring-[#22C7E5]'
+                    : 'text-[#94A3B8] hover:bg-[#131C31] hover:text-[#CBD5E1]'
                 }`}
               >
                 <span className="font-mono text-[10px] tabular-nums leading-none">ALL</span>

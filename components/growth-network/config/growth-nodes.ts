@@ -7,7 +7,7 @@ export type GrowthNodeId =
   | 'expansion'
   | 'intelligence';
 
-export type NodeAccentRole = 'violet' | 'blue' | 'cyan';
+export type NodeAccentRole = 'violet' | 'blue' | 'cyan' | 'spark';
 
 export interface Vec3Tuple {
   readonly x: number;
@@ -61,7 +61,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'معماری کسب‌وکار، شفافیت پیشنهاد ارزش و آمادگی زیرساخت دیجیتال پیش از مقیاس‌پذیری.',
     capabilityDetail:
       'ساختار محصول، اولویت‌های تجاری و زیرساخت فنی را پیش از افزایش بودجهٔ بازاریابی هم‌راستا و مستحکم می‌کند.',
-    accent: 'violet',
+    accent: 'blue',
     initialPosition: { x: -5.25, y: -2.15, z: 1.65 },
     targetPosition: { x: -3.55, y: -1.35, z: 0.45 },
     activationStart: 0.11,
@@ -127,7 +127,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'معماری اعتماد، تعامل مستمر و نقاط تماس هدفمند در طول سفر مشتری.',
     capabilityDetail:
       'دیده‌شدن اولیه را از طریق محتوای دقیق، ارتباطات چرخهٔ عمر و تجربهٔ منسجم به اعتماد ماندگار تبدیل می‌کند.',
-    accent: 'violet',
+    accent: 'cyan',
     initialPosition: { x: 0.85, y: 2.85, z: -2.65 },
     targetPosition: { x: -0.15, y: 2.05, z: 0.65 },
     activationStart: 0.33,
@@ -160,7 +160,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'طراحی مسیرهای تصمیم‌گیری شفاف، کاهش اصطکاک و همگرایی به سمت اقدام تجاری.',
     capabilityDetail:
       'مسیر ورود مخاطب را با تجربهٔ کاربری دقیق و قیف‌های مهندسی‌شده به سرنخ کیفی و درآمد قابل سنجش متصل می‌کند.',
-    accent: 'cyan',
+    accent: 'spark',
     initialPosition: { x: -1.05, y: 0.45, z: 2.55 },
     targetPosition: { x: 0.3, y: -0.05, z: 1.05 },
     activationStart: 0.44,
@@ -193,7 +193,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'بهره‌وری عملیاتی، کالیبراسیون مستمر فرآیندها و چرخه‌های بهبود دقیق.',
     capabilityDetail:
       'فرآیندها، جریان‌های کاری و تخصیص منابع را پیوسته تنظیم می‌کند تا هر چرخه به جای پیچیدگی، کارایی بیشتری بسازد.',
-    accent: 'blue',
+    accent: 'cyan',
     initialPosition: { x: 1.95, y: -2.75, z: -1.85 },
     targetPosition: { x: -0.85, y: -1.85, z: -0.65 },
     activationStart: 0.58,
@@ -226,7 +226,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'ورود ساختارمند به بازارهای جدید و مقیاس‌دهی کانال‌های اثبات‌شده.',
     capabilityDetail:
       'الگوهای موفق رشد را به بخش‌های تازهٔ بازار، کانال‌های مکمل و جریان‌های درآمدی جدید تعمیم می‌دهد.',
-    accent: 'violet',
+    accent: 'blue',
     initialPosition: { x: 5.15, y: -1.45, z: 1.55 },
     targetPosition: { x: 2.85, y: -1.0, z: 0.25 },
     activationStart: 0.68,
@@ -259,7 +259,7 @@ export const GROWTH_NODES: readonly GrowthNodeConfig[] = [
     concept: 'حکمرانی داده‌محور، حلقه‌های بازخورد زنده و یکپارچگی تصمیم‌گیری.',
     capabilityDetail:
       'داده‌های عملکردی سراسر هفت رکن را یکپارچه می‌کند تا تصمیم‌های مدیریتی بر پایهٔ تصویر واقعی سیستم گرفته شوند.',
-    accent: 'cyan',
+    accent: 'violet',
     initialPosition: { x: 4.65, y: 2.35, z: -0.95 },
     targetPosition: { x: 3.15, y: 1.45, z: -0.45 },
     activationStart: 0.78,

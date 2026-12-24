@@ -51,27 +51,30 @@ export interface JourneyControllerOptions {
 
 const _accentColor = new THREE.Color();
 const _darkBgColor = new THREE.Color(GROWTH_COLORS.bgHex);
-const _lightBgColor = new THREE.Color(0xeef2f8);
-const _darkHemiSky = new THREE.Color(0x5d78c2);
-const _lightHemiSky = new THREE.Color(0xf8fbff);
-const _darkHemiGround = new THREE.Color(0x080c1b);
-const _lightHemiGround = new THREE.Color(0xcbd5e1);
-const _darkKeyColor = new THREE.Color(0xe6f0ff);
+const _lightBgColor = new THREE.Color(0xf7f9fc);
+const _darkHemiSky = new THREE.Color(0x64748b);
+const _lightHemiSky = new THREE.Color(0xf7f9fc);
+const _darkHemiGround = new THREE.Color(0x0b1120);
+const _lightHemiGround = new THREE.Color(0xd6dfeb);
+const _darkKeyColor = new THREE.Color(0xf1f5f9);
 const _lightKeyColor = new THREE.Color(0xffffff);
-const _darkParticleTint = new THREE.Color(0xffffff);
-const _lightParticleTint = new THREE.Color(0x4f46e5);
-const _darkLeftCyanColor = new THREE.Color(0x38bdf8);
-const _lightLeftCyanColor = new THREE.Color(0x0284c7);
-const _darkAmberTunnelColor = new THREE.Color(0xf59e0b);
-const _lightAmberTunnelColor = new THREE.Color(0xd97706);
-const _darkVioletSummitColor = new THREE.Color(GROWTH_COLORS.violetHex);
-const _lightVioletSummitColor = new THREE.Color(0x6d28d9);
+const _darkParticleTint = new THREE.Color(0xf1f5f9);
+const _lightParticleTint = new THREE.Color(0x2550e5);
+const _darkLeftCyanColor = new THREE.Color(0x3d6bff);
+const _lightLeftCyanColor = new THREE.Color(0x2550e5);
+const _darkAmberTunnelColor = new THREE.Color(0x22c7e5);
+const _lightAmberTunnelColor = new THREE.Color(0x008da6);
+const _darkVioletSummitColor = new THREE.Color(GROWTH_COLORS.aiVioletHex);
+const _lightVioletSummitColor = new THREE.Color(GROWTH_COLORS.aiVioletLightHex);
 const _blendedAmberColor = new THREE.Color();
 const _blendedVioletColor = new THREE.Color();
 const _lightTarget = new THREE.Vector3();
 const _cyanLightTarget = new THREE.Vector3();
 const _amberLightTarget = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
+const _prevCamPos = new THREE.Vector3();
+
+const MOBILE_IDLE_FRAME_MS = 33; // ~30 FPS calm ambient drift on mobile when not actively scrolling/transitioning
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -90,6 +93,30 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function detectLowPowerMobile(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return coarsePointer || window.innerWidth < 768;
+}
+
+function getEffectivePixelRatio(
+  isSoftwareGl: boolean,
+  isLowPowerMobile: boolean,
+  presetMaxDpr: number,
+): number {
+  if (isSoftwareGl) return 1;
+  const rawDpr = window.devicePixelRatio || 1;
+  if (!isLowPowerMobile) {
+    return Math.min(rawDpr, presetMaxDpr);
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const isConstrained =
+    (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) ||
+    (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4);
+  const mobileCap = isConstrained ? 1 : Math.min(presetMaxDpr, 1.25);
+  return Math.min(rawDpr, mobileCap);
+}
+
 function createCorridorParticleTexture(): THREE.CanvasTexture {
   const size = 64;
   const canvas = document.createElement('canvas');
@@ -105,9 +132,9 @@ function createCorridorParticleTexture(): THREE.CanvasTexture {
       size / 2,
       size / 2,
     );
-    grad.addColorStop(0, 'rgba(248, 250, 252, 0.95)');
-    grad.addColorStop(0.38, 'rgba(99, 102, 241, 0.45)');
-    grad.addColorStop(1, 'rgba(7, 11, 24, 0)');
+    grad.addColorStop(0, 'rgba(241, 245, 249, 0.95)');
+    grad.addColorStop(0.38, 'rgba(107, 142, 255, 0.45)');
+    grad.addColorStop(1, 'rgba(11, 17, 32, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -125,6 +152,7 @@ function createCorridorParticleTexture(): THREE.CanvasTexture {
 export class JourneyController {
   private readonly container: HTMLElement;
   private readonly isSoftwareGl: boolean;
+  private readonly isLowPowerMobile: boolean;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly sceneBgColor: THREE.Color;
@@ -159,6 +187,9 @@ export class JourneyController {
   private viewportHeight: number;
   private viewportBottomInsetPx = 0;
   private currentViewOffsetY = 0;
+  private lastAppliedViewOffsetY = 0;
+  private lastAppliedLightBlend = -1;
+  private markersAllHidden = false;
   private preset: ResponsiveScenePreset;
   private targetProgress: number;
   private renderedProgress: number;
@@ -178,6 +209,9 @@ export class JourneyController {
   private isDisposed = false;
   private isVisibleInViewport = true;
   private isDocumentVisible = true;
+  private isPageHidden = false;
+  private isIdlePaced = false;
+  private activeBurstUntil = 0;
   private frameId = 0;
   private isTimeoutFrame = false;
   private lastTimestamp = 0;
@@ -206,6 +240,7 @@ export class JourneyController {
     this.onContextLost = options.onContextLost;
 
     this.isSoftwareGl = detectSoftwareWebGL();
+    this.isLowPowerMobile = detectLowPowerMobile();
 
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
@@ -229,14 +264,14 @@ export class JourneyController {
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      powerPreference: this.isLowPowerMobile ? 'low-power' : 'default',
       alpha: false,
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, this.preset.maxDpr),
+      getEffectivePixelRatio(this.isSoftwareGl, this.isLowPowerMobile, this.preset.maxDpr),
     );
     this.renderer.setSize(width, height, false);
     this.renderer.domElement.style.width = '100%';
@@ -264,10 +299,10 @@ export class JourneyController {
     pmrem.dispose();
 
     // Soft atmospheric 3-point + travelling dynamic point lighting rig
-    this.hemiLight = new THREE.HemisphereLight(0x5d78c2, 0x080c1b, 0.78);
+    this.hemiLight = new THREE.HemisphereLight(0x64748b, 0x0b1120, 0.78);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xe6f0ff, 1.75);
+    this.keyLight = new THREE.DirectionalLight(0xf1f5f9, 1.75);
     this.keyLight.position.set(12, 16, 14);
     this.scene.add(this.keyLight);
 
@@ -285,11 +320,11 @@ export class JourneyController {
 
     // Complementary cool-cyan (left) and warm-amber (right) tunnel bounce lights
     // casting balanced metallic reflections onto the central brushed-steel walkway & circular ribs
-    this.leftCyanLight = new THREE.PointLight(0x38bdf8, 5.2, 24, 1.45);
+    this.leftCyanLight = new THREE.PointLight(0x3d6bff, 5.2, 24, 1.45);
     this.leftCyanLight.position.set(-3.4, 2.6, 16);
     this.scene.add(this.leftCyanLight);
 
-    this.rightAmberLight = new THREE.PointLight(0xf59e0b, 4.8, 24, 1.45);
+    this.rightAmberLight = new THREE.PointLight(0x22c7e5, 4.8, 24, 1.45);
     this.rightAmberLight.position.set(3.4, 2.2, 16);
     this.scene.add(this.rightAmberLight);
 
@@ -343,11 +378,11 @@ export class JourneyController {
     this.scene.add(this.particles);
 
     // Core redesigned 3D journey modules (with sharp grazing-angle anisotropy on walkway textures)
-    this.materials = createGrowthMaterialLibrary(this.isSoftwareGl);
+    this.materials = createGrowthMaterialLibrary(this.isSoftwareGl, this.isLowPowerMobile);
     const maxAniso = this.isSoftwareGl
       ? 1
-      : Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.journeyPath = createJourneyPath(this.materials, maxAniso);
+      : Math.min(this.isLowPowerMobile ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy());
+    this.journeyPath = createJourneyPath(this.materials, maxAniso, this.isLowPowerMobile);
     this.scene.add(this.journeyPath.group);
 
     this.landmarks = createJourneyLandmarks(this.materials);
@@ -374,8 +409,10 @@ export class JourneyController {
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
         this.isVisibleInViewport = visible;
-        if (visible && this.isDocumentVisible) {
+        if (visible) {
           this.ensureLoopRunning();
+        } else {
+          this.cancelScheduledFrame();
         }
       },
       { threshold: 0.01 },
@@ -383,6 +420,8 @@ export class JourneyController {
     this.intersectionObserver.observe(this.container);
 
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    window.addEventListener('pagehide', this.handlePageHide);
+    window.addEventListener('pageshow', this.handlePageShow);
     this.renderer.domElement.addEventListener('pointermove', this.handlePointerMove, {
       passive: true,
     });
@@ -397,15 +436,18 @@ export class JourneyController {
     );
 
     this.lastTimestamp = performance.now();
+    this.activeBurstUntil = this.lastTimestamp + 320;
     this.startLoop();
   }
 
   public setProgress(progress: number): void {
-    this.targetProgress = clamp01(progress);
+    const next = clamp01(progress);
+    if (Math.abs(next - this.targetProgress) < 0.00001 && !this.reducedMotion) return;
+    this.targetProgress = next;
     if (this.reducedMotion) {
       this.renderedProgress = this.targetProgress;
     }
-    this.ensureLoopRunning();
+    this.wakeHighRefresh(350);
   }
 
   public setReducedMotion(enabled: boolean): void {
@@ -414,7 +456,7 @@ export class JourneyController {
       this.renderedProgress = this.targetProgress;
       this.currentLightBlend = this.targetLightBlend;
     }
-    this.ensureLoopRunning();
+    this.wakeHighRefresh(250);
   }
 
   public setTheme(theme: 'dark' | 'light'): void {
@@ -422,28 +464,44 @@ export class JourneyController {
     if (this.reducedMotion) {
       this.currentLightBlend = this.targetLightBlend;
     }
-    this.ensureLoopRunning();
+    this.wakeHighRefresh(650);
   }
 
   public setExternalHoveredNode(nodeId: GrowthNodeId | null): void {
+    if (nodeId === this.externalHoveredNodeId) return;
     this.externalHoveredNodeId = nodeId;
-    this.ensureLoopRunning();
+    this.wakeHighRefresh(320);
   }
 
   public setViewportBottomInset(heightPx: number): void {
     const next = Math.max(0, Math.round(heightPx));
     if (Math.abs(next - this.viewportBottomInsetPx) < 2) return;
     this.viewportBottomInsetPx = next;
+    this.wakeHighRefresh(420);
+  }
+
+  private wakeHighRefresh(burstMs = 300): void {
+    this.activeBurstUntil = Math.max(this.activeBurstUntil, performance.now() + burstMs);
+    if (this.isIdlePaced) {
+      this.cancelScheduledFrame();
+    }
     this.ensureLoopRunning();
   }
 
   private applyCameraViewOffset(): void {
     const w = this.viewportWidth;
     const h = this.viewportHeight;
+    if (Math.abs(this.currentViewOffsetY - this.lastAppliedViewOffsetY) < 0.15) {
+      return;
+    }
     if (Math.abs(this.currentViewOffsetY) > 0.25) {
       this.camera.setViewOffset(w, h, 0, this.currentViewOffsetY, w, h);
+      this.lastAppliedViewOffsetY = this.currentViewOffsetY;
     } else if (this.camera.view) {
       this.camera.clearViewOffset();
+      this.lastAppliedViewOffsetY = 0;
+    } else {
+      this.lastAppliedViewOffsetY = 0;
     }
   }
 
@@ -460,23 +518,39 @@ export class JourneyController {
       this.particlesGeo.setDrawRange(0, Math.min(this.preset.particleCount, this.maxParticles));
     }
     this.camera.aspect = width / height;
+    this.lastAppliedViewOffsetY = Number.NaN;
     this.camera.updateProjectionMatrix();
     this.applyCameraViewOffset();
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, this.preset.maxDpr),
+      getEffectivePixelRatio(this.isSoftwareGl, this.isLowPowerMobile, this.preset.maxDpr),
     );
     this.renderer.setSize(width, height, false);
+    this.markersAllHidden = false;
     this.stepScene(0);
     this.renderer.render(this.scene, this.camera);
+    this.wakeHighRefresh(220);
   };
 
   private readonly handleVisibilityChange = (): void => {
     this.isDocumentVisible = !document.hidden;
-    if (this.isDocumentVisible && this.isVisibleInViewport) {
+    if (this.isDocumentVisible && !this.isPageHidden && this.isVisibleInViewport) {
       this.lastTimestamp = performance.now();
       this.ensureLoopRunning();
     } else {
       this.cancelScheduledFrame();
+    }
+  };
+
+  private readonly handlePageHide = (): void => {
+    this.isPageHidden = true;
+    this.cancelScheduledFrame();
+  };
+
+  private readonly handlePageShow = (): void => {
+    this.isPageHidden = false;
+    if (this.isDocumentVisible && this.isVisibleInViewport) {
+      this.lastTimestamp = performance.now();
+      this.ensureLoopRunning();
     }
   };
 
@@ -554,10 +628,25 @@ export class JourneyController {
   ): void {
     if (!this.onMarkersProject) return;
 
+    const isHeroView = this.renderedProgress < 0.11;
+    if (isHeroView && this.markersAllHidden) {
+      return;
+    }
+
+    if (isHeroView) {
+      for (let i = 0; i < GROWTH_NODES.length; i++) {
+        this.projectedMarkers[i].visible = false;
+        this.projectedMarkers[i].opacity = 0;
+      }
+      this.markersAllHidden = true;
+      this.onMarkersProject(this.projectedMarkers, this.viewportWidth);
+      return;
+    }
+    this.markersAllHidden = false;
+
     this.camera.updateMatrixWorld();
     const w = this.viewportWidth;
     const h = this.viewportHeight;
-    const isHeroView = this.renderedProgress < 0.11;
     const isSummitView = this.renderedProgress >= 0.79;
     const isMobile = w < 768;
 
@@ -569,7 +658,7 @@ export class JourneyController {
       const anchor = this.landmarks.markerAnchorPositions.get(node.id);
 
       // Keep the Hero opening view completely clean and uncluttered
-      if (!anchor || isHeroView) {
+      if (!anchor) {
         out.visible = false;
         out.opacity = 0;
         continue;
@@ -653,8 +742,9 @@ export class JourneyController {
     this.onMarkersProject(this.projectedMarkers, w);
   }
 
-  private stepScene(delta: number): void {
+  private stepScene(delta: number): boolean {
     const dt = Math.min(Math.max(delta, 0), 0.05);
+    let isTransitionActive = false;
 
     if (this.reducedMotion || dt === 0) {
       this.renderedProgress = this.targetProgress;
@@ -665,6 +755,7 @@ export class JourneyController {
       } else {
         const smoothAlpha = 1 - Math.exp(-22.0 * dt);
         this.renderedProgress += diff * smoothAlpha;
+        isTransitionActive = true;
       }
     }
 
@@ -681,6 +772,7 @@ export class JourneyController {
           6.5,
           dt,
         );
+        isTransitionActive = true;
       }
     }
 
@@ -691,43 +783,54 @@ export class JourneyController {
     }
 
     const pointerAlpha = dt === 0 ? 1 : 1 - Math.exp(-6.5 * dt);
-    this.smoothedPointerX += (this.pointerNormX - this.smoothedPointerX) * pointerAlpha;
-    this.smoothedPointerY += (this.pointerNormY - this.smoothedPointerY) * pointerAlpha;
-
-    // 0. Smoothly adapt global scene atmosphere, PBR materials, lights, and particle blending to active theme
-    this.materials.setThemeBlend(lb);
-
-    this.sceneBgColor.copy(_darkBgColor).lerp(_lightBgColor, lb);
-    this.fog.color.copy(this.sceneBgColor);
-
-    this.hemiLight.color.copy(_darkHemiSky).lerp(_lightHemiSky, lb);
-    this.hemiLight.groundColor.copy(_darkHemiGround).lerp(_lightHemiGround, lb);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.78, 1.45, lb);
-
-    this.keyLight.color.copy(_darkKeyColor).lerp(_lightKeyColor, lb);
-    this.keyLight.intensity = THREE.MathUtils.lerp(1.75, 2.05, lb);
-
-    this.rimLight.intensity = THREE.MathUtils.lerp(1.2, 0.65, lb);
-    this.counterBlueLight.intensity = THREE.MathUtils.lerp(0.76, 0.42, lb);
-
-    this.travelerLight.intensity = THREE.MathUtils.lerp(4.2, 1.6, lb);
-    this.leftCyanLight.intensity = THREE.MathUtils.lerp(5.2, 1.8, lb);
-    this.rightAmberLight.intensity = THREE.MathUtils.lerp(4.8, 1.6, lb);
-    this.leftCyanLight.color.copy(_darkLeftCyanColor).lerp(_lightLeftCyanColor, lb);
-
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 1.05, lb);
-    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.15, 1.02, lb);
-
-    const useLightParticles = lb > 0.5;
-    if (useLightParticles !== this.isLightParticlesActive) {
-      this.isLightParticlesActive = useLightParticles;
-      this.particlesMat.blending = useLightParticles
-        ? THREE.NormalBlending
-        : THREE.AdditiveBlending;
-      this.particlesMat.needsUpdate = true;
+    const pdx = this.pointerNormX - this.smoothedPointerX;
+    const pdy = this.pointerNormY - this.smoothedPointerY;
+    if (Math.abs(pdx) > 0.001 || Math.abs(pdy) > 0.001) {
+      this.smoothedPointerX += pdx * pointerAlpha;
+      this.smoothedPointerY += pdy * pointerAlpha;
+      isTransitionActive = true;
+    } else {
+      this.smoothedPointerX = this.pointerNormX;
+      this.smoothedPointerY = this.pointerNormY;
     }
-    this.particlesMat.opacity = THREE.MathUtils.lerp(0.22, 0.36, lb);
-    this.particlesMat.color.copy(_darkParticleTint).lerp(_lightParticleTint, lb);
+
+    // 0. Dirty-checked theme update for PBR materials, lights, exposure, and particle blending
+    if (Math.abs(lb - this.lastAppliedLightBlend) > 0.0004) {
+      this.lastAppliedLightBlend = lb;
+      this.materials.setThemeBlend(lb);
+
+      this.sceneBgColor.copy(_darkBgColor).lerp(_lightBgColor, lb);
+      this.fog.color.copy(this.sceneBgColor);
+
+      this.hemiLight.color.copy(_darkHemiSky).lerp(_lightHemiSky, lb);
+      this.hemiLight.groundColor.copy(_darkHemiGround).lerp(_lightHemiGround, lb);
+      this.hemiLight.intensity = THREE.MathUtils.lerp(0.78, 1.45, lb);
+
+      this.keyLight.color.copy(_darkKeyColor).lerp(_lightKeyColor, lb);
+      this.keyLight.intensity = THREE.MathUtils.lerp(1.75, 2.05, lb);
+
+      this.rimLight.intensity = THREE.MathUtils.lerp(1.2, 0.65, lb);
+      this.counterBlueLight.intensity = THREE.MathUtils.lerp(0.76, 0.42, lb);
+
+      this.travelerLight.intensity = THREE.MathUtils.lerp(4.2, 1.6, lb);
+      this.leftCyanLight.intensity = THREE.MathUtils.lerp(5.2, 1.8, lb);
+      this.rightAmberLight.intensity = THREE.MathUtils.lerp(4.8, 1.6, lb);
+      this.leftCyanLight.color.copy(_darkLeftCyanColor).lerp(_lightLeftCyanColor, lb);
+
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 1.05, lb);
+      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.15, 1.02, lb);
+
+      const useLightParticles = lb > 0.5;
+      if (useLightParticles !== this.isLightParticlesActive) {
+        this.isLightParticlesActive = useLightParticles;
+        this.particlesMat.blending = useLightParticles
+          ? THREE.NormalBlending
+          : THREE.AdditiveBlending;
+        this.particlesMat.needsUpdate = true;
+      }
+      this.particlesMat.opacity = THREE.MathUtils.lerp(0.22, 0.36, lb);
+      this.particlesMat.color.copy(_darkParticleTint).lerp(_lightParticleTint, lb);
+    }
 
     const activeStage = getActiveJourneyStage(this.renderedProgress);
     const activeNodeId: GrowthNodeId | null = activeStage.nodeId ?? null;
@@ -737,7 +840,7 @@ export class JourneyController {
     this.journeyPath.update(this.renderedProgress, this.elapsedSeconds, this.reducedMotion, lb);
 
     // 2. Update 7 soft luminous orbital waypoint stations & summit convergence
-    this.landmarks.update(
+    const landmarksAnimating = this.landmarks.update(
       this.renderedProgress,
       this.elapsedSeconds,
       activeNodeId,
@@ -745,7 +848,11 @@ export class JourneyController {
       this.preset,
       this.reducedMotion,
       lb,
+      dt,
     );
+    if (landmarksAnimating) {
+      isTransitionActive = true;
+    }
 
     // 3. Map summit convergence window [0.76 -> 0.94] onto network energy tubes
     const ecosystemEdgeProgress = smoothstep(0.76, 0.94, this.renderedProgress);
@@ -767,6 +874,7 @@ export class JourneyController {
     const dockExpanded = this.viewportBottomInsetPx > 64;
     const extraZPullback = isMobile && dockExpanded ? 0.65 : 0;
 
+    _prevCamPos.copy(this.camera.position);
     this.cameraController.update(
       this.renderedProgress,
       dt,
@@ -776,6 +884,9 @@ export class JourneyController {
       this.reducedMotion,
       extraZPullback,
     );
+    if (this.camera.position.distanceToSquared(_prevCamPos) > 1e-6) {
+      isTransitionActive = true;
+    }
 
     const desiredViewOffsetY = dockExpanded
       ? isMobile
@@ -791,8 +902,14 @@ export class JourneyController {
           )
       : 0;
 
-    const offsetAlpha = dt === 0 || this.reducedMotion ? 1 : 1 - Math.exp(-12.0 * dt);
-    this.currentViewOffsetY += (desiredViewOffsetY - this.currentViewOffsetY) * offsetAlpha;
+    const offsetDiff = desiredViewOffsetY - this.currentViewOffsetY;
+    if (Math.abs(offsetDiff) < 0.15) {
+      this.currentViewOffsetY = desiredViewOffsetY;
+    } else {
+      const offsetAlpha = dt === 0 || this.reducedMotion ? 1 : 1 - Math.exp(-12.0 * dt);
+      this.currentViewOffsetY += offsetDiff * offsetAlpha;
+      isTransitionActive = true;
+    }
     this.applyCameraViewOffset();
 
     // 5. Project all 7 stage anchors into 2D screen space for floating waypoint pins
@@ -802,8 +919,14 @@ export class JourneyController {
     //    using frame-rate-independent exponential damping for 60Hz–240Hz parity
     const targetFogDensity =
       this.cameraController.currentFogDensity * THREE.MathUtils.lerp(1.0, 0.84, lb);
-    const fogAlpha = dt === 0 ? 1 : 1 - Math.exp(-5.0 * dt);
-    this.fog.density += (targetFogDensity - this.fog.density) * fogAlpha;
+    const fogDiff = targetFogDensity - this.fog.density;
+    if (Math.abs(fogDiff) < 0.00001) {
+      this.fog.density = targetFogDensity;
+    } else {
+      const fogAlpha = dt === 0 ? 1 : 1 - Math.exp(-5.0 * dt);
+      this.fog.density += fogDiff * fogAlpha;
+      isTransitionActive = true;
+    }
 
     const look = this.cameraController.currentLookTarget;
     if (activeNodeId) {
@@ -840,6 +963,8 @@ export class JourneyController {
     if (!this.reducedMotion) {
       this.particles.position.y = Math.sin(this.elapsedSeconds * 0.18) * 0.25;
     }
+
+    return isTransitionActive;
   }
 
   private cancelScheduledFrame(): void {
@@ -852,10 +977,15 @@ export class JourneyController {
       this.frameId = 0;
       this.isTimeoutFrame = false;
     }
+    this.isIdlePaced = false;
+  }
+
+  private canRender(): boolean {
+    return !this.isDisposed && this.isVisibleInViewport && this.isDocumentVisible && !this.isPageHidden;
   }
 
   private ensureLoopRunning(): void {
-    if (this.isDisposed || !this.isVisibleInViewport || !this.isDocumentVisible) return;
+    if (!this.canRender()) return;
     if (this.frameId === 0) {
       this.lastTimestamp = performance.now();
       this.startLoop();
@@ -865,6 +995,7 @@ export class JourneyController {
   private startLoop(): void {
     if (this.isDisposed) return;
     this.isTimeoutFrame = false;
+    this.isIdlePaced = false;
     this.frameId = window.requestAnimationFrame(this.tick);
   }
 
@@ -899,8 +1030,9 @@ export class JourneyController {
   private readonly tick = (): void => {
     this.frameId = 0;
     this.isTimeoutFrame = false;
+    this.isIdlePaced = false;
 
-    if (this.isDisposed || !this.isVisibleInViewport || !this.isDocumentVisible) {
+    if (!this.canRender()) {
       return;
     }
 
@@ -908,15 +1040,38 @@ export class JourneyController {
     const delta = (now - this.lastTimestamp) / 1000;
     this.lastTimestamp = now;
 
-    this.stepScene(delta);
+    const isTransitionActive = this.stepScene(delta);
     this.renderer.render(this.scene, this.camera);
 
     if (this.isSoftwareGl) {
       this.afterDraw(() => {
-        if (!this.isDisposed && this.isVisibleInViewport && this.isDocumentVisible) {
+        if (this.canRender()) {
           this.tick();
         }
       });
+      return;
+    }
+
+    // True render-on-demand when reducedMotion is active and transitions have settled (0% idle GPU/CPU)
+    if (this.reducedMotion && !isTransitionActive && now >= this.activeBurstUntil) {
+      return;
+    }
+
+    // Adaptive mobile battery saver: run full 60–120Hz while transitioning/scrolling,
+    // and relax to calm ~30 FPS ambient pacing while idle on phones/tablets
+    if (this.isLowPowerMobile && !isTransitionActive && now >= this.activeBurstUntil) {
+      const renderCostMs = Math.max(0, performance.now() - now);
+      const delayMs = Math.max(8, MOBILE_IDLE_FRAME_MS - renderCostMs);
+      this.isTimeoutFrame = true;
+      this.isIdlePaced = true;
+      this.frameId = window.setTimeout(() => {
+        this.frameId = 0;
+        this.isTimeoutFrame = false;
+        this.isIdlePaced = false;
+        if (this.canRender()) {
+          this.frameId = window.requestAnimationFrame(this.tick);
+        }
+      }, delayMs);
     } else {
       this.isTimeoutFrame = false;
       this.frameId = window.requestAnimationFrame(this.tick);
@@ -931,6 +1086,8 @@ export class JourneyController {
     this.resizeObserver.disconnect();
     this.intersectionObserver.disconnect();
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    window.removeEventListener('pagehide', this.handlePageHide);
+    window.removeEventListener('pageshow', this.handlePageShow);
 
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointermove', this.handlePointerMove);

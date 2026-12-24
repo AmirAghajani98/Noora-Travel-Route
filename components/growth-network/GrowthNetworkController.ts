@@ -52,11 +52,12 @@ function detectSoftwareWebGL(): boolean {
 
 function accentHexForNode(id: GrowthNodeId | null, progress: number): number {
   if (progress >= 0.91) return GROWTH_COLORS.cyanHex;
-  if (!id) return GROWTH_COLORS.violetHex;
+  if (!id) return GROWTH_COLORS.blueHex;
   const accent = GROWTH_NODE_MAP[id].accent;
   if (accent === 'cyan') return GROWTH_COLORS.cyanHex;
-  if (accent === 'blue') return GROWTH_COLORS.blueHex;
-  return GROWTH_COLORS.violetHex;
+  if (accent === 'spark') return GROWTH_COLORS.sparkHex;
+  if (accent === 'violet') return GROWTH_COLORS.violetHex;
+  return GROWTH_COLORS.blueHex;
 }
 
 /**

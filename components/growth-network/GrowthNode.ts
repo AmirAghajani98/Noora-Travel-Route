@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GrowthNodeConfig, GrowthNodeId } from './config/growth-nodes';
 import {
   GROWTH_COLORS,
+  NODE_BRAND_HEX,
   type ResponsiveScenePreset,
   smootherstep,
   smoothstep,
@@ -30,10 +31,12 @@ function accentToHex(accent: GrowthNodeConfig['accent']): number {
   switch (accent) {
     case 'cyan':
       return GROWTH_COLORS.cyanHex;
-    case 'blue':
-      return GROWTH_COLORS.blueHex;
-    default:
+    case 'spark':
+      return GROWTH_COLORS.sparkHex;
+    case 'violet':
       return GROWTH_COLORS.violetHex;
+    default:
+      return GROWTH_COLORS.blueHex;
   }
 }
 
@@ -60,7 +63,7 @@ export function createGrowthNode(
 
   // Restrained precision orbital halo that illuminates softly when a node is active or hovered
   const haloMat = new THREE.MeshBasicMaterial({
-    color: accentToHex(config.accent),
+    color: NODE_BRAND_HEX[config.id] ?? accentToHex(config.accent),
     transparent: true,
     opacity: 0.0,
     depthWrite: false,

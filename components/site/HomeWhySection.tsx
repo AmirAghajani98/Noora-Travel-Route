@@ -60,14 +60,14 @@ export default function HomeWhySection() {
             <div className="mt-7 flex flex-wrap items-center gap-5">
               <Link
                 href="/diagnostic"
-                className="btn-primary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="btn-primary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 <span>{homeCopy.whyDiagnosticLink}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/about"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 <span>{homeCopy.whyAboutLink}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />

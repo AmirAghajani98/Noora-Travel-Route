@@ -67,9 +67,9 @@ export default function PortfolioFilterGrid() {
                 aria-pressed={isSelected}
                 whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                 onClick={() => handleCategorySelect(category.id)}
-                className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
+                className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
                   isSelected
-                    ? 'bg-surface text-ink shadow-xs dark:bg-[#172242] dark:shadow-none'
+                    ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -133,7 +133,7 @@ export default function PortfolioFilterGrid() {
               <div>
                 <Link
                   href={`/portfolio/${study.slug}`}
-                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                 >
                   <CaseStudyMedia
                     src={study.image}
@@ -167,7 +167,7 @@ export default function PortfolioFilterGrid() {
                 <h2 className="mt-3 font-display text-xl font-semibold leading-snug text-ink [text-wrap:balance]">
                   <Link
                     href={`/portfolio/${study.slug}`}
-                    className="transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA]"
+                    className="transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                   >
                     {study.title}
                   </Link>
@@ -188,7 +188,7 @@ export default function PortfolioFilterGrid() {
                       <span key={stageId} className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/?stage=${encodeURIComponent(stageId)}#journey`}
-                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]"
+                          className="text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
                         >
                           {getGrowthNodeCopy(stageId, lang).label}
                         </Link>
@@ -203,7 +203,7 @@ export default function PortfolioFilterGrid() {
 
                   <Link
                     href={`/portfolio/${study.slug}`}
-                    className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A78BFA] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors duration-150 hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                   >
                     <span>{copy.readCaseStudy}</span>
                     <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />

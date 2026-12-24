@@ -21,29 +21,72 @@ export interface ResponsiveScenePreset {
 }
 
 export const GROWTH_COLORS = {
-  bg: '#070B18',
-  bgHex: 0x070b18,
-  bgSecondary: '#0B1024',
-  atmosphere: '#111B38',
-  atmosphereHex: 0x111b38,
+  bg: '#0B1120',
+  bgHex: 0x0b1120,
+  bgSecondary: '#131C31',
+  atmosphere: '#1B2640',
+  atmosphereHex: 0x1b2640,
 
-  violet: '#8B5CF6',
-  violetHex: 0x8b5cf6,
+  // Authoritative brand role tokens
+  primaryIndigo: '#1D40B5',
+  primaryIndigoHex: 0x1d40b5,
+  primaryBlue: '#2550E5',
+  primaryBlueHex: 0x2550e5,
+  primaryBlueBright: '#6B8EFF',
+  primaryBlueBrightHex: 0x6b8eff,
+  secondaryCyan: '#008DA6',
+  secondaryCyanHex: 0x008da6,
+  secondaryCyanBright: '#22C7E5',
+  secondaryCyanBrightHex: 0x22c7e5,
+  sparkOrange: '#FF6B1A',
+  sparkOrangeHex: 0xff6b1a,
+  sparkOrangeLight: '#C84600',
+  sparkOrangeLightHex: 0xc84600,
+  aiViolet: '#A78BFA',
+  aiVioletHex: 0xa78bfa,
+  aiVioletLight: '#6D28D9',
+  aiVioletLightHex: 0x6d28d9,
+
+  // Legacy role keys mapped to new semantic system
+  violet: '#A78BFA',
+  violetHex: 0xa78bfa,
   purple: '#6D28D9',
   purpleHex: 0x6d28d9,
-  blue: '#3B82F6',
-  blueHex: 0x3b82f6,
-  cyan: '#22D3EE',
-  cyanHex: 0x22d3ee,
+  blue: '#6B8EFF',
+  blueHex: 0x6b8eff,
+  cyan: '#22C7E5',
+  cyanHex: 0x22c7e5,
+  spark: '#FF6B1A',
+  sparkHex: 0xff6b1a,
 
-  metalDarkHex: 0x141c31,
-  metalMidHex: 0x1e2945,
-  metalRimHex: 0x33446b,
-  glassTintHex: 0x1b2748,
+  metalDarkHex: 0x131c31,
+  metalMidHex: 0x1b2640,
+  metalRimHex: 0x64748b,
+  glassTintHex: 0x0b1120,
 
-  textPrimary: '#F8FAFC',
-  textSecondary: '#A8B3C7',
-  textMuted: '#64748B',
+  textPrimary: '#F1F5F9',
+  textSecondary: '#CBD5E1',
+  textMuted: '#94A3B8',
+} as const;
+
+export const NODE_BRAND_HEX = {
+  foundation: 0x3d6bff, // Primary Indigo Blue (Dark visibility)
+  presence: 0x6b8eff, // Primary Blue
+  connection: 0x22c7e5, // Automation Cyan
+  conversion: 0xff6b1a, // Spark Orange CTA
+  optimization: 0x22c7e5, // Secondary Cyan
+  expansion: 0x6b8eff, // Primary Blue
+  intelligence: 0xa78bfa, // AI Violet (exclusive)
+} as const;
+
+export const NODE_BRAND_LIGHT_HEX = {
+  foundation: 0x1d40b5, // Primary 700
+  presence: 0x2550e5, // Primary 600
+  connection: 0x008da6, // Secondary 600
+  conversion: 0xc84600, // Spark 600
+  optimization: 0x00667a, // Secondary 800
+  expansion: 0x2550e5, // Primary 600
+  intelligence: 0x6d28d9, // AI 600 (exclusive)
 } as const;
 
 export const RESPONSIVE_PRESETS: Record<ViewportTier, ResponsiveScenePreset> = {
@@ -99,8 +142,8 @@ export const RESPONSIVE_PRESETS: Record<ViewportTier, ResponsiveScenePreset> = {
     targetSpreadX: 0.58,
     targetSpreadY: 1.22,
     targetSpreadZ: 0.68,
-    particleCount: 44,
-    maxDpr: 1.5,
+    particleCount: 28,
+    maxDpr: 1.25,
     cameraOffsetX: 0.0,
     cameraOffsetY: 0.55,
   },

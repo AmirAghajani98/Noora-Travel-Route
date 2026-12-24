@@ -23,21 +23,25 @@ export interface GrowthMaterialLibrary {
 const DARK_TITANIUM = new THREE.Color(GROWTH_COLORS.metalDarkHex);
 const LIGHT_TITANIUM = new THREE.Color(0xcbd5e1);
 
-const DARK_OBSIDIAN = new THREE.Color(0x0d1324);
-const LIGHT_OBSIDIAN = new THREE.Color(0xdbe3ee);
+const DARK_OBSIDIAN = new THREE.Color(0x0b1120);
+const LIGHT_OBSIDIAN = new THREE.Color(0xd6dfeb);
 
-const DARK_GUNMETAL = new THREE.Color(0x263557);
-const LIGHT_GUNMETAL = new THREE.Color(0x94a3b8);
+const DARK_GUNMETAL = new THREE.Color(0x1b2640);
+const LIGHT_GUNMETAL = new THREE.Color(0x74849b);
 
 const DARK_GLASS = new THREE.Color(GROWTH_COLORS.glassTintHex);
-const LIGHT_GLASS = new THREE.Color(0xe2e8f0);
+const LIGHT_GLASS = new THREE.Color(0xeef2f7);
 
-const DARK_RIM = new THREE.Color(0x3b4d78);
-const LIGHT_RIM = new THREE.Color(0x64748b);
-const DARK_RIM_EMISSIVE = new THREE.Color(0x162142);
-const LIGHT_RIM_EMISSIVE = new THREE.Color(0xcbd5e1);
+const DARK_RIM = new THREE.Color(0x64748b);
+const LIGHT_RIM = new THREE.Color(0x526074);
+const DARK_RIM_EMISSIVE = new THREE.Color(0x131c31);
+const LIGHT_RIM_EMISSIVE = new THREE.Color(0xd6dfeb);
 
-export function createGrowthMaterialLibrary(isSoftwareGl: boolean): GrowthMaterialLibrary {
+export function createGrowthMaterialLibrary(
+  isSoftwareGl: boolean,
+  isLowPowerMobile = false,
+): GrowthMaterialLibrary {
+  const skipTransmissionPass = isSoftwareGl || isLowPowerMobile;
   const tracked: THREE.Material[] = [];
 
   const titaniumDark = new THREE.MeshPhysicalMaterial({
@@ -50,14 +54,14 @@ export function createGrowthMaterialLibrary(isSoftwareGl: boolean): GrowthMateri
   });
 
   const obsidianMatte = new THREE.MeshStandardMaterial({
-    color: 0x0d1324,
+    color: 0x0b1120,
     metalness: 0.45,
     roughness: 0.62,
     envMapIntensity: 0.85,
   });
 
   const gunmetalSatin = new THREE.MeshPhysicalMaterial({
-    color: 0x263557,
+    color: 0x1b2640,
     metalness: 0.86,
     roughness: 0.32,
     clearcoat: 0.2,
@@ -69,22 +73,22 @@ export function createGrowthMaterialLibrary(isSoftwareGl: boolean): GrowthMateri
     color: GROWTH_COLORS.glassTintHex,
     metalness: 0.08,
     roughness: 0.12,
-    transmission: isSoftwareGl ? 0 : 0.72,
+    transmission: skipTransmissionPass ? 0 : 0.72,
     ior: 1.48,
     thickness: 0.5,
     transparent: true,
-    opacity: isSoftwareGl ? 0.34 : 0.62,
+    opacity: skipTransmissionPass ? 0.42 : 0.62,
     depthWrite: false,
-    clearcoat: 0.85,
+    clearcoat: 0.9,
     clearcoatRoughness: 0.1,
-    envMapIntensity: 1.15,
+    envMapIntensity: skipTransmissionPass ? 1.3 : 1.15,
   });
 
   const ambientRim = new THREE.MeshStandardMaterial({
-    color: 0x3b4d78,
+    color: 0x64748b,
     metalness: 0.72,
     roughness: 0.36,
-    emissive: 0x162142,
+    emissive: 0x131c31,
     emissiveIntensity: 0.25,
   });
 
@@ -121,8 +125,8 @@ export function createGrowthMaterialLibrary(isSoftwareGl: boolean): GrowthMateri
     gunmetalSatin.metalness = THREE.MathUtils.lerp(0.86, 0.45, lightBlend);
 
     smokedGlass.color.copy(DARK_GLASS).lerp(LIGHT_GLASS, lightBlend);
-    smokedGlass.opacity = isSoftwareGl
-      ? THREE.MathUtils.lerp(0.34, 0.52, lightBlend)
+    smokedGlass.opacity = skipTransmissionPass
+      ? THREE.MathUtils.lerp(0.42, 0.56, lightBlend)
       : THREE.MathUtils.lerp(0.62, 0.72, lightBlend);
 
     ambientRim.color.copy(DARK_RIM).lerp(LIGHT_RIM, lightBlend);

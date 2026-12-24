@@ -29,6 +29,10 @@ export const metadata: Metadata = {
   title: 'NOORATEAM — مسیر رشد و معماری توسعه دیجیتال',
   description:
     'نوراتیم؛ آژانس توسعه کسب‌وکار و رشد دیجیتال. تجربه‌ای سه‌بعدی و تعاملی از مسیر رشد کسب‌وکار در هفت مرحله از زیرساخت تا هوشمندی یکپارچه.',
+  icons: {
+    icon: '/assets/aistudio/Premium_Logo_Design_for_NOORATEAM_de8d9edc.jpg',
+    apple: '/assets/aistudio/Premium_Logo_Design_for_NOORATEAM_de8d9edc.jpg',
+  },
   openGraph: {
     title: 'NOORATEAM — مسیر رشد و معماری توسعه دیجیتال',
     description:
@@ -45,8 +49,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#070B18' },
-    { media: '(prefers-color-scheme: light)', color: '#F8FAFC' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B1120' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F9FC' },
   ],
 };
 
@@ -60,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-canvas font-sans text-ink antialiased transition-colors duration-200 selection:bg-[#7C3AED]/25 selection:text-ink overflow-x-hidden"
+        className="min-h-screen bg-canvas font-sans text-ink antialiased transition-colors duration-200 selection:bg-[#2550E5]/20 dark:selection:bg-[#6B8EFF]/25 selection:text-ink overflow-x-hidden"
       >
         <SitePreferencesProvider>
           <MotionProvider>{children}</MotionProvider>
