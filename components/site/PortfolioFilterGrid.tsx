@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -112,7 +112,7 @@ export default function PortfolioFilterGrid() {
               ? { duration: 0 }
               : { duration: 0.2, ease: EDITORIAL_EASE }
           }
-          className="mt-10 grid grid-cols-1 gap-7 lg:grid-cols-2"
+          className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
         >
           {filteredStudies.map((study, index) => (
             <m.article
@@ -139,8 +139,9 @@ export default function PortfolioFilterGrid() {
                     src={study.image}
                     alt={study.imageAlt}
                     title={study.title}
-                    aspectClass="aspect-[4/3]"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    aspectClass="aspect-[16/10]"
+                    objectPosition="top"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
                     priority={activeCategory === 'all' && index === 0}
                     hoverZoom
                   />
@@ -177,9 +178,22 @@ export default function PortfolioFilterGrid() {
               </div>
 
               <div className="mt-6 border-t border-hairline pt-5">
-                <p className="text-xs font-medium text-ink tabular-nums">
-                  {study.headlineMetric}
-                </p>
+                {study.url && study.urlLabel ? (
+                  <a
+                    href={study.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-ink transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
+                  >
+                    <span>{study.urlLabel}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <p className="text-xs font-medium text-ink tabular-nums">
+                    {study.headlineMetric}
+                  </p>
+                )}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5 text-ink-muted">

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight, Check, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { GROWTH_NODE_MAP } from '@/components/growth-network/config/growth-nodes';
 import StageVisualIcon from '@/components/journey/StageVisualIcon';
@@ -44,7 +44,11 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
     <main>
       <SubpageHeader
         kicker={study.categoryLabel}
-        kickerSub={`${study.industry} · ${study.year} · ${detailCopy.durationPrefix} ${study.duration}`}
+        kickerSub={
+          study.urlLabel
+            ? `${study.industry} · ${study.urlLabel}`
+            : `${study.industry} · ${study.year} · ${detailCopy.durationPrefix} ${study.duration}`
+        }
         title={study.title}
         description={study.summary}
         breadcrumbs={[
@@ -61,6 +65,17 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
               <span>{detailCopy.startSimilar}</span>
               <ForwardArrow className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
+            {study.url && (
+              <a
+                href={study.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary-noora inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+              >
+                <span>{lang === 'en' ? 'Visit Live Site' : 'مشاهدهٔ وب‌سایت'}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
             <Link
               href="/portfolio"
               className="btn-secondary-noora inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
@@ -80,7 +95,8 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
               src={study.image}
               alt={study.imageAlt}
               title={study.title}
-              aspectClass="aspect-[16/9] max-h-[540px]"
+              aspectClass="aspect-[16/10] max-h-[680px]"
+              objectPosition="top"
               sizes="(max-width: 1280px) 100vw, 1200px"
               priority
             />
@@ -190,18 +206,20 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
                 </ul>
               </MotionReveal>
 
-              <MotionReveal as="figure" delay={0.06} className="border-y border-hairline py-7">
-                <blockquote className="text-sm leading-8 text-ink">
-                  {isRtl ? `«${study.quote.text}»` : `“${study.quote.text}”`}
-                </blockquote>
-                <figcaption className="mt-4 text-xs text-ink-muted">
-                  <span className="font-semibold text-ink-secondary">{study.quote.author}</span>
-                  <span className="mx-2 text-ink-muted/40" aria-hidden="true">
-                    ·
-                  </span>
-                  <span>{study.quote.role}</span>
-                </figcaption>
-              </MotionReveal>
+              {study.quote && (
+                <MotionReveal as="figure" delay={0.06} className="border-y border-hairline py-7">
+                  <blockquote className="text-sm leading-8 text-ink">
+                    {isRtl ? `«${study.quote.text}»` : `“${study.quote.text}”`}
+                  </blockquote>
+                  <figcaption className="mt-4 text-xs text-ink-muted">
+                    <span className="font-semibold text-ink-secondary">{study.quote.author}</span>
+                    <span className="mx-2 text-ink-muted/40" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{study.quote.role}</span>
+                  </figcaption>
+                </MotionReveal>
+              )}
             </aside>
           </div>
         </div>

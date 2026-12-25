@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import CaseStudyMedia from '@/components/site/CaseStudyMedia';
 import { useSitePreferences } from '@/components/site/SitePreferencesProvider';
@@ -62,7 +62,8 @@ export default function PortfolioPreviewSection() {
                     src={study.image}
                     alt={study.imageAlt}
                     title={study.title}
-                    aspectClass="aspect-[4/3]"
+                    aspectClass="aspect-[16/10]"
+                    objectPosition="top"
                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     hoverZoom
                   />
@@ -95,9 +96,22 @@ export default function PortfolioPreviewSection() {
               </div>
 
               <div className="mt-6 flex items-center justify-between gap-3 border-t border-hairline pt-4 text-xs">
-                <span className="truncate font-medium text-ink tabular-nums">
-                  {study.metrics[0].value} {study.metrics[0].label}
-                </span>
+                {study.url && study.urlLabel ? (
+                  <a
+                    href={study.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    className="inline-flex min-w-0 items-center gap-1.5 font-mono font-medium text-ink transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF]"
+                  >
+                    <span className="truncate">{study.urlLabel}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="truncate font-medium text-ink tabular-nums">
+                    {study.metrics[0].value} {study.metrics[0].label}
+                  </span>
+                )}
 
                 <Link
                   href={`/portfolio/${study.slug}`}

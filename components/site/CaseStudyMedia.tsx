@@ -12,6 +12,7 @@ interface CaseStudyMediaProps {
   sizes?: string;
   priority?: boolean;
   hoverZoom?: boolean;
+  objectPosition?: 'center' | 'top';
 }
 
 /**
@@ -25,6 +26,7 @@ export default function CaseStudyMedia({
   sizes = '(max-width: 768px) 100vw, 50vw',
   priority = false,
   hoverZoom = false,
+  objectPosition = 'center',
 }: CaseStudyMediaProps) {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(priority);
@@ -46,7 +48,9 @@ export default function CaseStudyMedia({
           referrerPolicy="no-referrer"
           onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
-          className={`object-cover transition-[opacity,transform] duration-300 ease-out ${
+          className={`object-cover ${
+            objectPosition === 'top' ? 'object-top' : 'object-center'
+          } transition-[opacity,transform] duration-300 ease-out ${
             isLoaded ? 'opacity-100' : 'opacity-0'
           } ${hoverZoom ? '[@media(hover:hover)]:group-hover:scale-[1.03]' : ''}`}
         />

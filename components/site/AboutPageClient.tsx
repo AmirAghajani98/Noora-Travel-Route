@@ -197,25 +197,16 @@ export default function AboutPageClient() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      {member.avatar ? (
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-hairline bg-canvas-alt">
-                          <Image
-                            src={member.avatar}
-                            alt={member.name}
-                            fill
-                            sizes="56px"
-                            className="object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                        </div>
-                      ) : (
-                        <div
-                          aria-hidden="true"
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas-alt text-sm font-semibold text-ink-secondary"
-                        >
-                          {member.initials}
-                        </div>
-                      )}
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-hairline bg-canvas-alt">
+                        <Image
+                          src={member.avatar}
+                          alt={member.name}
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
                       <div className="min-w-0">
                         <h3 className="font-display text-lg font-semibold text-ink truncate">
                           {member.name}
