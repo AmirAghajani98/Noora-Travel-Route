@@ -84,9 +84,9 @@ export default function ServicesPageClient() {
                   <a
                     key={node.id}
                     href={`#stage-${node.id}`}
-                    className="inline-flex items-center gap-1.5 py-1 text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 py-1 font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
                   >
-                    <span dir="ltr" className="font-mono tabular-nums text-ink-muted/70">
+                    <span dir="ltr" className="font-mono tabular-nums text-ink-muted">
                       {node.stageNumber}
                     </span>
                     <span>{nodeCopy.label}</span>
@@ -131,7 +131,7 @@ export default function ServicesPageClient() {
                             <span dir="ltr" className="font-mono font-medium tabular-nums">
                               {node.stageNumber} / 07
                             </span>
-                            <span className="text-ink-muted/40" aria-hidden="true">
+                            <span className="text-ink-muted/75" aria-hidden="true">
                               ·
                             </span>
                             <span>
@@ -162,7 +162,7 @@ export default function ServicesPageClient() {
                               {getGrowthNodeCopy(relId, lang).label}
                             </a>
                             {relIdx < node.relatedNodes.length - 1 && (
-                              <span className="text-ink-muted/40" aria-hidden="true">
+                              <span className="text-ink-muted/75" aria-hidden="true">
                                 ·
                               </span>
                             )}
@@ -233,7 +233,7 @@ export default function ServicesPageClient() {
             <MotionReveal className="max-w-2xl">
               <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
                 <span>{copy.engagementKicker}</span>
-                <span className="text-ink-muted/40" aria-hidden="true">
+                <span className="text-ink-muted/75" aria-hidden="true">
                   ·
                 </span>
                 <span className="text-ink-muted">{copy.engagementKickerSub}</span>

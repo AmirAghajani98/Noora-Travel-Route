@@ -34,10 +34,10 @@ export default function DiagnosticCtaBanner() {
         <MotionReveal className="soft-dark-panel p-7 sm:p-10 lg:p-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
             <div className="lg:col-span-7">
-              <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <p className="flex items-center gap-2 text-xs font-semibold text-ink-secondary sm:text-sm">
                 <Compass className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
                 <span>{isEn ? '7-Stage Growth Diagnostic' : 'عارضه‌یابی هفت‌مرحله‌ای رشد'}</span>
-                <span className="text-ink-muted/40" aria-hidden="true">
+                <span className="text-ink-muted/75" aria-hidden="true">
                   ·
                 </span>
                 <span className="text-ink-muted">
@@ -47,14 +47,14 @@ export default function DiagnosticCtaBanner() {
 
               <h2
                 id="diagnostic-banner-heading"
-                className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-ink sm:text-3xl [text-wrap:balance]"
+                className="mt-3 font-display text-2xl font-bold leading-snug tracking-tight text-ink sm:text-4xl [text-wrap:balance]"
               >
                 {isEn
                   ? 'Pinpoint your primary growth bottleneck in two minutes.'
                   : 'گلوگاه اصلی رشد کسب‌وکار خود را در دو دقیقه شناسایی کنید.'}
               </h2>
 
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-secondary sm:text-[15px]">
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-secondary sm:text-base sm:leading-8">
                 {isEn
                   ? 'Score your organization across all seven connected stations, compare readiness against industry peers, and generate a structured brief you can copy, share, or bring directly into a consultation.'
                   : 'آمادگی سازمان را در هفت ایستگاه به‌هم‌پیوسته ارزیابی کنید، امتیاز خود را با میانگین صنعت بسنجید و خلاصه‌ای دقیق بسازید که می‌توانید آن را کپی، هم‌رسانی یا مستقیماً به فرم مشاوره منتقل کنید.'}
@@ -63,14 +63,14 @@ export default function DiagnosticCtaBanner() {
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <Link
                   href="/diagnostic"
-                  className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                  className="btn-cta-noora inline-flex min-h-11 items-center gap-2 px-6 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap sm:text-[15px]"
                 >
                   <span>{isEn ? 'Start the Diagnostic' : 'شروع عارضه‌یابی'}</span>
                   <ActionArrow className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <a
                   href="#contact"
-                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap sm:text-sm"
                 >
                   <span>{isEn ? 'Skip to Consultation' : 'رفتن به فرم مشاوره'}</span>
                   <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -87,7 +87,7 @@ export default function DiagnosticCtaBanner() {
                   >
                     {fact.value}
                   </dd>
-                  <dt className="text-xs leading-5 text-ink-muted">{fact.label}</dt>
+                  <dt className="text-xs leading-5 text-ink-muted sm:text-sm">{fact.label}</dt>
                 </div>
               ))}
             </dl>

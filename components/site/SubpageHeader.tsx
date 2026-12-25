@@ -55,10 +55,10 @@ export default function SubpageHeader({
                       {crumb.label}
                     </Link>
                   ) : (
-                    <span className="text-ink-secondary">{crumb.label}</span>
+                    <span className="text-ink-secondary font-medium">{crumb.label}</span>
                   )}
                   {idx < breadcrumbs.length - 1 && (
-                    <span className="text-ink-muted/40" aria-hidden="true">
+                    <span className="text-ink-muted/75" aria-hidden="true">
                       /
                     </span>
                   )}
@@ -80,7 +80,7 @@ export default function SubpageHeader({
                 <span>{kicker}</span>
                 {kickerSub && (
                   <>
-                    <span className="text-ink-muted/40" aria-hidden="true">
+                    <span className="text-ink-muted/75" aria-hidden="true">
                       ·
                     </span>
                     <span className="text-ink-muted">{kickerSub}</span>

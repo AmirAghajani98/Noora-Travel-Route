@@ -51,15 +51,15 @@ export interface JourneyControllerOptions {
 
 const _accentColor = new THREE.Color();
 const _darkBgColor = new THREE.Color(GROWTH_COLORS.bgHex);
-const _lightBgColor = new THREE.Color(0xf7f9fc);
+const _lightBgColor = new THREE.Color(0xb2c1d6);
 const _darkHemiSky = new THREE.Color(0x64748b);
-const _lightHemiSky = new THREE.Color(0xf7f9fc);
+const _lightHemiSky = new THREE.Color(0xc5d2e3);
 const _darkHemiGround = new THREE.Color(0x0b1120);
-const _lightHemiGround = new THREE.Color(0xd6dfeb);
+const _lightHemiGround = new THREE.Color(0x3b4d68);
 const _darkKeyColor = new THREE.Color(0xf1f5f9);
-const _lightKeyColor = new THREE.Color(0xffffff);
+const _lightKeyColor = new THREE.Color(0xf8fafc);
 const _darkParticleTint = new THREE.Color(0xf1f5f9);
-const _lightParticleTint = new THREE.Color(0x2550e5);
+const _lightParticleTint = new THREE.Color(0x1d40b5);
 const _darkLeftCyanColor = new THREE.Color(0x3d6bff);
 const _lightLeftCyanColor = new THREE.Color(0x2550e5);
 const _darkAmberTunnelColor = new THREE.Color(0x22c7e5);
@@ -804,21 +804,21 @@ export class JourneyController {
 
       this.hemiLight.color.copy(_darkHemiSky).lerp(_lightHemiSky, lb);
       this.hemiLight.groundColor.copy(_darkHemiGround).lerp(_lightHemiGround, lb);
-      this.hemiLight.intensity = THREE.MathUtils.lerp(0.78, 1.45, lb);
+      this.hemiLight.intensity = THREE.MathUtils.lerp(0.78, 0.92, lb);
 
       this.keyLight.color.copy(_darkKeyColor).lerp(_lightKeyColor, lb);
-      this.keyLight.intensity = THREE.MathUtils.lerp(1.75, 2.05, lb);
+      this.keyLight.intensity = THREE.MathUtils.lerp(1.75, 2.15, lb);
 
-      this.rimLight.intensity = THREE.MathUtils.lerp(1.2, 0.65, lb);
-      this.counterBlueLight.intensity = THREE.MathUtils.lerp(0.76, 0.42, lb);
+      this.rimLight.intensity = THREE.MathUtils.lerp(1.2, 0.95, lb);
+      this.counterBlueLight.intensity = THREE.MathUtils.lerp(0.76, 0.68, lb);
 
-      this.travelerLight.intensity = THREE.MathUtils.lerp(4.2, 1.6, lb);
-      this.leftCyanLight.intensity = THREE.MathUtils.lerp(5.2, 1.8, lb);
-      this.rightAmberLight.intensity = THREE.MathUtils.lerp(4.8, 1.6, lb);
+      this.travelerLight.intensity = THREE.MathUtils.lerp(4.2, 2.6, lb);
+      this.leftCyanLight.intensity = THREE.MathUtils.lerp(5.2, 3.1, lb);
+      this.rightAmberLight.intensity = THREE.MathUtils.lerp(4.8, 2.7, lb);
       this.leftCyanLight.color.copy(_darkLeftCyanColor).lerp(_lightLeftCyanColor, lb);
 
-      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 1.05, lb);
-      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.15, 1.02, lb);
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 0.78, lb);
+      this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.96, lb);
 
       const useLightParticles = lb > 0.5;
       if (useLightParticles !== this.isLightParticlesActive) {
@@ -828,7 +828,7 @@ export class JourneyController {
           : THREE.AdditiveBlending;
         this.particlesMat.needsUpdate = true;
       }
-      this.particlesMat.opacity = THREE.MathUtils.lerp(0.22, 0.36, lb);
+      this.particlesMat.opacity = THREE.MathUtils.lerp(0.22, 0.56, lb);
       this.particlesMat.color.copy(_darkParticleTint).lerp(_lightParticleTint, lb);
     }
 

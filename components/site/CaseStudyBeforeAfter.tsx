@@ -46,7 +46,7 @@ export default function CaseStudyBeforeAfter({
   return (
     <section
       aria-labelledby="case-before-after-heading"
-      className="mt-10 rounded-2xl border border-hairline bg-canvas-alt/70 p-6 sm:p-8"
+      className="mt-10 rounded-2xl border border-hairline bg-canvas-alt p-6 sm:p-8"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -67,7 +67,7 @@ export default function CaseStudyBeforeAfter({
         <div
           role="tablist"
           aria-label={isEn ? 'Comparison view mode' : 'حالت نمایش مقایسه'}
-          className="inline-flex w-fit items-center rounded-xl border border-hairline bg-canvas p-1"
+          className="inline-flex w-fit items-center rounded-xl border border-hairline-strong/50 bg-canvas p-1"
         >
           {modes.map((tab) => {
             const active = mode === tab.id;
@@ -79,14 +79,14 @@ export default function CaseStudyBeforeAfter({
                 aria-selected={active}
                 onClick={() => setMode(tab.id)}
                 className={`relative rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-                  active ? 'text-ink' : 'text-ink-muted hover:text-ink-secondary'
+                  active ? 'font-semibold text-ink' : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {active && (
                   <m.span
                     layoutId="case-study-ba-mode"
                     transition={prefersReduced ? { duration: 0 } : MODE_SPRING}
-                    className="absolute inset-0 rounded-lg border border-hairline-strong bg-canvas-alt shadow-xs"
+                    className="absolute inset-0 rounded-lg border border-hairline-strong/70 bg-surface shadow-xs dark:bg-[#1B2640]"
                     aria-hidden="true"
                   />
                 )}
@@ -101,7 +101,7 @@ export default function CaseStudyBeforeAfter({
       <div className="mt-5 flex flex-wrap items-center gap-5 text-xs text-ink-muted">
         <span className="inline-flex items-center gap-2">
           <span
-            className="h-2 w-3.5 rounded-full bg-ink/20 dark:bg-white/25"
+            className="h-2 w-3.5 rounded-full bg-[#64748B]/75 dark:bg-white/30"
             aria-hidden="true"
           />
           <span>{isEn ? 'Before engagement' : 'وضعیت پیشین'}</span>
@@ -145,7 +145,7 @@ export default function CaseStudyBeforeAfter({
                       </span>
                     )}
                     {mode === 'compare' && (
-                      <span className="text-ink-muted/50" aria-hidden="true">
+                      <span className="text-ink-muted/80" aria-hidden="true">
                         →
                       </span>
                     )}
@@ -169,7 +169,7 @@ export default function CaseStudyBeforeAfter({
               {/* GPU-composited scaleX bars */}
               <div dir="ltr" className="mt-3.5 space-y-2">
                 {showBefore && (
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-ink/[0.06] dark:bg-white/[0.07]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-ink/[0.12] dark:bg-white/[0.09]">
                     <m.div
                       initial={prefersReduced ? false : { scaleX: 0 }}
                       animate={{ scaleX: Math.max(0.02, Math.min(1, item.beforePct / 100)) }}
@@ -179,13 +179,13 @@ export default function CaseStudyBeforeAfter({
                           : { duration: 0.45, delay: idx * 0.04, ease: EDITORIAL_EASE }
                       }
                       style={{ transformOrigin: 'left center' }}
-                      className="h-full w-full rounded-full bg-ink/25 dark:bg-white/30"
+                      className="h-full w-full rounded-full bg-[#64748B]/75 dark:bg-white/35"
                     />
                   </div>
                 )}
 
                 {showAfter && (
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-ink/[0.06] dark:bg-white/[0.07]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-ink/[0.12] dark:bg-white/[0.09]">
                     <m.div
                       initial={prefersReduced ? false : { scaleX: 0 }}
                       animate={{ scaleX: Math.max(0.02, Math.min(1, item.afterPct / 100)) }}

@@ -667,13 +667,13 @@ export default function DiagnosticFlowClient() {
                           </span>
                         </span>
                         <span>{copy.ofTotal}</span>
-                        <span className="text-ink-muted/40" aria-hidden="true">
+                        <span className="text-ink-muted/75" aria-hidden="true">
                           ·
                         </span>
                         <span>
                           {answeredCount} / 07 {copy.answeredSummary}
                         </span>
-                        <span className="text-ink-muted/40" aria-hidden="true">
+                        <span className="text-ink-muted/75" aria-hidden="true">
                           ·
                         </span>
                         <m.span
@@ -719,7 +719,7 @@ export default function DiagnosticFlowClient() {
                     {/* Continuous GPU-Composited Progress Fill Rail with Segment Milestones */}
                     <div
                       dir="ltr"
-                      className="relative h-2 w-full overflow-hidden rounded-full bg-ink/[0.08] dark:bg-white/[0.09]"
+                      className="relative h-2 w-full overflow-hidden rounded-full bg-ink/[0.14] dark:bg-white/[0.1]"
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={7}
@@ -838,10 +838,10 @@ export default function DiagnosticFlowClient() {
                                 isCurrent
                                   ? 'border-accent/40 text-white dark:text-[#0B1120] cursor-pointer'
                                   : isCompleted
-                                    ? 'border-hairline-strong bg-surface text-ink hover:border-ink/40 cursor-pointer'
+                                    ? 'border-hairline-strong bg-surface text-ink hover:border-ink/60 cursor-pointer'
                                     : canJump
-                                      ? 'border-hairline bg-canvas-alt text-ink-secondary hover:text-ink cursor-pointer'
-                                      : 'border-hairline/70 bg-transparent text-ink-muted/45 cursor-not-allowed'
+                                      ? 'border-hairline-strong/55 bg-canvas-alt text-ink-secondary hover:text-ink cursor-pointer'
+                                      : 'border-hairline bg-canvas-alt/65 text-ink-muted/75 cursor-not-allowed'
                               }`}
                             >
                               {isCurrent && (
@@ -912,7 +912,7 @@ export default function DiagnosticFlowClient() {
                                     <span dir="ltr" className="font-mono text-ink-muted">
                                       {q.stageNumber}
                                     </span>{' '}
-                                    <span className="text-ink-muted/40" aria-hidden="true">
+                                    <span className="text-ink-muted/75" aria-hidden="true">
                                       ·
                                     </span>{' '}
                                     {label}
@@ -986,7 +986,7 @@ export default function DiagnosticFlowClient() {
                                 <span dir="ltr" className="font-mono font-medium tabular-nums">
                                   {currentQuestion.stageNumber} / 07
                                 </span>
-                                <span className="text-ink-muted/40" aria-hidden="true">
+                                <span className="text-ink-muted/75" aria-hidden="true">
                                   ·
                                 </span>
                                 <span className="font-semibold text-ink">
@@ -1057,8 +1057,8 @@ export default function DiagnosticFlowClient() {
                                 whileTap={prefersReduced ? undefined : { scale: 0.982 }}
                                 className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] touch-manipulation cursor-pointer ${
                                   isSelected
-                                    ? 'border-accent bg-accent/[0.08] dark:bg-accent/[0.14]'
-                                    : 'border-hairline bg-surface/70 hover:border-hairline-strong dark:bg-canvas-alt/60'
+                                    ? 'border-accent bg-accent/[0.09] dark:bg-accent/[0.16]'
+                                    : 'border-hairline-strong/55 bg-surface hover:border-hairline-strong dark:border-[#2A3856] dark:bg-canvas-alt/60 dark:hover:border-[#64748B]'
                                 }`}
                               >
                                 <div className="flex w-full items-center justify-between gap-3">
@@ -1069,7 +1069,7 @@ export default function DiagnosticFlowClient() {
                                     >
                                       0{opt.score}
                                     </span>
-                                    <span className="text-ink-muted/40" aria-hidden="true">
+                                    <span className="text-ink-muted/75" aria-hidden="true">
                                       ·
                                     </span>
                                     <span className="font-semibold text-ink">
@@ -1290,7 +1290,7 @@ export default function DiagnosticFlowClient() {
                       <div
                         role="tablist"
                         aria-label={copy.benchmarkSwitcherLabel}
-                        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-canvas-alt p-1"
+                        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-hairline-strong/50 bg-canvas-alt p-1"
                       >
                         {benchmarkProfiles.map((profile) => {
                           const isSelected = profile.id === benchmarkProfileId;
@@ -1303,8 +1303,8 @@ export default function DiagnosticFlowClient() {
                               onClick={() => handleSelectBenchmark(profile.id)}
                               className={`relative min-h-9 shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap cursor-pointer ${
                                 isSelected
-                                  ? 'text-ink'
-                                  : 'text-ink-muted hover:text-ink-secondary'
+                                  ? 'font-semibold text-ink'
+                                  : 'text-ink-secondary hover:text-ink'
                               }`}
                             >
                               {isSelected && (
@@ -1326,7 +1326,7 @@ export default function DiagnosticFlowClient() {
                       <div className="lg:col-span-7">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                           <span>{copy.overallReadiness}</span>
-                          <span className="text-ink-muted/40" aria-hidden="true">
+                          <span className="text-ink-muted/75" aria-hidden="true">
                             ·
                           </span>
                           <span className="font-medium text-ink">
@@ -1633,7 +1633,7 @@ export default function DiagnosticFlowClient() {
                                 <span dir="ltr" className="font-mono font-medium tabular-nums">
                                   {entry.stageNumber}
                                 </span>
-                                <span className="text-ink-muted/40" aria-hidden="true">
+                                <span className="text-ink-muted/75" aria-hidden="true">
                                   ·
                                 </span>
                                 <span
@@ -1663,17 +1663,17 @@ export default function DiagnosticFlowClient() {
                               aria-label={`${entry.label}: ${entry.percentage}%, ${copy.peerMedianShort} ${entry.peerMedian}%, ${copy.topQuartileShort} ${entry.topQuartile}%`}
                             >
                               {/* Track Background + Quarter Reference Hairlines */}
-                              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.14] dark:bg-white/[0.1]">
                                 <span
-                                  className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-ink/[0.08]"
+                                  className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-ink/[0.2] dark:bg-white/[0.16]"
                                   aria-hidden="true"
                                 />
                                 <span
-                                  className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-ink/[0.08]"
+                                  className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-ink/[0.2] dark:bg-white/[0.16]"
                                   aria-hidden="true"
                                 />
                                 <span
-                                  className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-ink/[0.08]"
+                                  className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-ink/[0.2] dark:bg-white/[0.16]"
                                   aria-hidden="true"
                                 />
 
@@ -1894,7 +1894,7 @@ export default function DiagnosticFlowClient() {
                               <span dir="ltr" className="font-mono font-medium tabular-nums">
                                 {study.index}
                               </span>
-                              <span className="text-ink-muted/40" aria-hidden="true">
+                              <span className="text-ink-muted/75" aria-hidden="true">
                                 ·
                               </span>
                               <span>{study.categoryLabel}</span>

@@ -56,7 +56,7 @@ export default function PortfolioFilterGrid() {
         <div
           role="group"
           aria-label={copy.filterAria}
-          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline bg-canvas-alt p-1"
+          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline-strong/50 bg-canvas-alt p-1"
         >
           {categories.map((category) => {
             const isSelected = activeCategory === category.id;
@@ -69,8 +69,8 @@ export default function PortfolioFilterGrid() {
                 onClick={() => handleCategorySelect(category.id)}
                 className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
                   isSelected
-                    ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
-                    : 'text-ink-muted hover:text-ink'
+                    ? 'border border-hairline-strong/60 bg-surface font-semibold text-ink shadow-xs dark:border-[#64748B]/70 dark:bg-[#1B2640] dark:shadow-none'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {category.label}
@@ -151,15 +151,15 @@ export default function PortfolioFilterGrid() {
                   <span dir="ltr" className="font-mono font-medium tabular-nums text-ink-secondary">
                     {study.index}
                   </span>
-                  <span className="text-ink-muted/40" aria-hidden="true">
+                  <span className="text-ink-muted/75" aria-hidden="true">
                     ·
                   </span>
                   <span>{study.categoryLabel}</span>
-                  <span className="text-ink-muted/40" aria-hidden="true">
+                  <span className="text-ink-muted/75" aria-hidden="true">
                     ·
                   </span>
                   <span>{study.industry}</span>
-                  <span className="text-ink-muted/40" aria-hidden="true">
+                  <span className="text-ink-muted/75" aria-hidden="true">
                     ·
                   </span>
                   <span>{study.year}</span>
@@ -207,7 +207,7 @@ export default function PortfolioFilterGrid() {
                           {getGrowthNodeCopy(stageId, lang).label}
                         </Link>
                         {idx < study.linkedStages.length - 1 && (
-                          <span className="text-ink-muted/40" aria-hidden="true">
+                          <span className="text-ink-muted/75" aria-hidden="true">
                             ·
                           </span>
                         )}

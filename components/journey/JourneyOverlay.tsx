@@ -132,8 +132,39 @@ export default function JourneyOverlay({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-3 pb-3 pt-18 sm:px-8 sm:pb-6 sm:pt-24 lg:px-12">
+      {/* Subtle feathered matte blur & scrim ONLY on the Hero stage to keep headline crisply readable */}
+      <AnimatePresence>
+        {activeStage.kind === 'hero' && (
+          <motion.div
+            key="journey-hero-scrim"
+            aria-hidden="true"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={transition}
+            className="pointer-events-none absolute inset-0 -z-10"
+          >
+            {/* Feathered frosted blur over the upper / text side of the 3D tunnel */}
+            <div
+              className="absolute inset-0 bg-[#F4F7FB]/74 backdrop-blur-[9px] dark:bg-[#0B1120]/54"
+              style={{
+                maskImage: isRtl
+                  ? 'radial-gradient(ellipse 76% 72% at 78% 24%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.38) 72%, rgba(0,0,0,0) 100%)'
+                  : 'radial-gradient(ellipse 76% 72% at 22% 24%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.38) 72%, rgba(0,0,0,0) 100%)',
+                WebkitMaskImage: isRtl
+                  ? 'radial-gradient(ellipse 76% 72% at 78% 24%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.38) 72%, rgba(0,0,0,0) 100%)'
+                  : 'radial-gradient(ellipse 76% 72% at 22% 24%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.38) 72%, rgba(0,0,0,0) 100%)',
+              }}
+            />
+
+            {/* Gentle full-width top wash so mobile and desktop headlines remain crisply legible */}
+            <div className="absolute inset-x-0 top-0 h-[64%] bg-gradient-to-b from-[#F4F7FB]/90 via-[#F4F7FB]/58 to-transparent dark:from-[#0B1120]/78 dark:via-[#0B1120]/40 dark:to-transparent" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Top Opening Frame — Calm Architectural Hero ONLY on the Hero stage */}
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
         <AnimatePresence mode="wait">
           {activeStage.kind === 'hero' && (
             <motion.div
@@ -142,34 +173,34 @@ export default function JourneyOverlay({
               animate={{ opacity: 1, y: 0 }}
               exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
               transition={transition}
-              className="pointer-events-auto max-w-lg"
+              className="pointer-events-auto max-w-xl"
             >
-              <p className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <p className="flex items-center gap-2 text-xs font-semibold text-ink-secondary sm:text-sm">
                 <span className="inline-flex items-center gap-1.5" dir="ltr">
-                  <BrandLogo variant="mark" alt="" className="h-[13px]" />
-                  <span className="font-latin tracking-[0.14em] text-ink-secondary">
+                  <BrandLogo variant="mark" alt="" className="h-[14px] sm:h-[16px]" />
+                  <span className="font-latin tracking-[0.14em] text-ink">
                     NOORATEAM
                   </span>
                 </span>
-                <span className="text-ink/25" aria-hidden="true">
+                <span className="text-ink-muted/75" aria-hidden="true">
                   ·
                 </span>
                 <span>{copy.heroSub}</span>
               </p>
 
-              <h1 className="mt-2.5 font-display text-[clamp(1.65rem,3.6vw,3rem)] font-semibold leading-[1.24] tracking-tight text-ink sm:mt-3 [text-wrap:balance]">
+              <h1 className="mt-2.5 font-display text-[clamp(1.75rem,4.1vw,3.5rem)] font-bold leading-[1.22] tracking-tight text-ink sm:mt-3.5 [text-wrap:balance]">
                 {stageCopy.headline}
               </h1>
 
-              <p className="mt-2.5 max-w-md text-xs leading-6 text-ink-secondary sm:mt-3.5 sm:text-[15px] sm:leading-7">
+              <p className="mt-3 max-w-lg text-sm font-medium leading-7 text-ink-secondary sm:mt-4 sm:text-base sm:leading-8 lg:text-[17px]">
                 {copy.heroDesc}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
                 <button
                   type="button"
                   onClick={onBeginJourney}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas transition-colors duration-150 hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink whitespace-nowrap cursor-pointer sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-sm"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-5 py-2 text-xs font-semibold text-canvas transition-colors duration-150 hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink whitespace-nowrap cursor-pointer sm:min-h-12 sm:px-6 sm:py-2.5 sm:text-[15px]"
                 >
                   <span>{copy.beginJourney}</span>
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -177,7 +208,7 @@ export default function JourneyOverlay({
                 <button
                   type="button"
                   onClick={onSkipToServices}
-                  className="px-2 py-2 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink whitespace-nowrap cursor-pointer"
+                  className="px-2.5 py-2 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink whitespace-nowrap cursor-pointer sm:text-sm"
                 >
                   {copy.skipDirect}
                 </button>
@@ -207,7 +238,7 @@ export default function JourneyOverlay({
               <PrevChevron className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <span className="px-1.5 text-xs font-medium text-ink whitespace-nowrap">
+            <span className="px-1.5 text-xs font-semibold text-ink whitespace-nowrap sm:text-sm">
               {compactStageLabel}
             </span>
 
@@ -272,24 +303,24 @@ export default function JourneyOverlay({
                           </span>
                         )}
 
-                        <div className="flex items-center gap-1.5 text-xs min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs min-w-0 sm:text-sm">
                           {activeNode && activeNodeCopy ? (
                             <>
                               <span
                                 dir="ltr"
-                                className="font-mono font-medium tabular-nums text-ink-muted"
+                                className="font-mono font-semibold tabular-nums text-ink-muted"
                               >
                                 {activeNode.stageNumber}/07
                               </span>
-                              <span className="text-ink/25" aria-hidden="true">
+                              <span className="text-ink-muted/75" aria-hidden="true">
                                 ·
                               </span>
-                              <span className="truncate font-semibold text-ink">
+                              <span className="truncate font-bold text-ink">
                                 {activeNodeCopy.label}
                               </span>
                             </>
                           ) : (
-                            <span className="truncate font-semibold text-ink">
+                            <span className="truncate font-bold text-ink">
                               {stageCopy.title}
                             </span>
                           )}
@@ -332,10 +363,10 @@ export default function JourneyOverlay({
                       </div>
                     </div>
 
-                    <h2 className="mt-1.5 font-display text-[13px] font-semibold leading-snug text-ink sm:text-[15px] [text-wrap:balance]">
+                    <h2 className="mt-1.5 font-display text-[13px] font-bold leading-snug text-ink sm:text-base lg:text-[18px] [text-wrap:balance]">
                       {stageCopy.headline}
                     </h2>
-                    <p className="mt-0.5 line-clamp-2 max-w-2xl text-[11px] leading-5 text-ink-secondary sm:mt-1 sm:line-clamp-none sm:text-[13px] sm:leading-6">
+                    <p className="mt-0.5 line-clamp-2 max-w-2xl text-[11px] leading-5 text-ink-secondary sm:mt-1.5 sm:line-clamp-none sm:text-sm sm:leading-6 lg:text-[15px] lg:leading-7">
                       {stageCopy.description}
                     </p>
                   </motion.div>
@@ -373,10 +404,10 @@ export default function JourneyOverlay({
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 top-1/2 h-px -translate-y-1/2 overflow-hidden bg-ink/[0.14] sm:inset-x-5"
+                  className="pointer-events-none absolute inset-x-3 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-ink/[0.18] sm:inset-x-5"
                 >
                   <div
-                    className="h-full bg-ink/80 transition-[width] duration-150"
+                    className="h-full bg-ink/85 transition-[width] duration-150"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -395,10 +426,10 @@ export default function JourneyOverlay({
                   className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink cursor-pointer sm:h-8 sm:w-8"
                 >
                   <span
-                    className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
+                    className={`h-2.5 w-2.5 rounded-full border transition-transform duration-150 ${
                       activeStage.kind === 'hero' || activeStage.kind === 'pathway'
-                        ? 'scale-125 border-ink bg-ink'
-                        : 'border-ink/35 bg-surface group-hover:border-ink/75'
+                        ? 'scale-120 border-ink bg-ink'
+                        : 'border-ink/55 bg-surface group-hover:border-ink'
                     }`}
                   />
                 </button>
@@ -425,12 +456,12 @@ export default function JourneyOverlay({
                       className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink cursor-pointer sm:h-8 sm:w-8"
                     >
                       <span
-                        className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
+                        className={`h-2.5 w-2.5 rounded-full border transition-transform duration-150 ${
                           isSelected
-                            ? 'scale-130 border-ink bg-accent'
+                            ? 'scale-125 border-ink bg-accent'
                             : isPassed
-                              ? 'border-ink/50 bg-ink-secondary'
-                              : 'border-ink/30 bg-surface group-hover:border-ink/75'
+                              ? 'border-ink/70 bg-ink-secondary'
+                              : 'border-ink/55 bg-surface group-hover:border-ink'
                         }`}
                       />
                     </button>
@@ -451,10 +482,10 @@ export default function JourneyOverlay({
                   className="group relative z-10 flex h-7 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink cursor-pointer sm:h-8 sm:w-8"
                 >
                   <span
-                    className={`h-2 w-2 rounded-full border transition-transform duration-150 ${
+                    className={`h-2.5 w-2.5 rounded-full border transition-transform duration-150 ${
                       activeStage.kind === 'ecosystem' || activeStage.kind === 'destination'
-                        ? 'scale-130 border-ink bg-accent'
-                        : 'border-ink/30 bg-surface group-hover:border-ink/75'
+                        ? 'scale-125 border-ink bg-accent'
+                        : 'border-ink/55 bg-surface group-hover:border-ink'
                     }`}
                   />
                 </button>
@@ -464,7 +495,7 @@ export default function JourneyOverlay({
                 <button
                   type="button"
                   onClick={onSkipToServices}
-                  className="px-1.5 py-1 text-[11px] font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink whitespace-nowrap cursor-pointer sm:text-xs"
+                  className="px-1.5 py-1 text-[11px] font-semibold text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink whitespace-nowrap cursor-pointer sm:text-sm"
                 >
                   <span className="sm:hidden">{copy.servicesShort}</span>
                   <span className="hidden sm:inline">{copy.jumpToServices}</span>

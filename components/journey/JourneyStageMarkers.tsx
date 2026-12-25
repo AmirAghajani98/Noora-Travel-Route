@@ -173,19 +173,19 @@ export default function JourneyStageMarkers({
           >
             {/* Quiet Minimal Spatial Label */}
             <div
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-150 ${
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-150 sm:gap-2 sm:px-3.5 sm:py-1.5 ${
                 isHighlighted
-                  ? 'border-[#1D40B5] bg-white/95 text-[#0F172A] shadow-sm dark:border-[#6B8EFF] dark:bg-[#1B2640]/94 dark:text-[#F1F5F9]'
-                  : 'border-[#74849B]/55 bg-white/90 text-[#334155] hover:border-[#2550E5] hover:text-[#0F172A] dark:border-[#64748B]/75 dark:bg-[#131C31]/88 dark:text-[#CBD5E1] dark:hover:border-[#6B8EFF] dark:hover:text-[#F1F5F9]'
+                  ? 'border-[#1D40B5] bg-white text-[#0B1222] shadow-md dark:border-[#6B8EFF] dark:bg-[#1B2640]/94 dark:text-[#F1F5F9]'
+                  : 'border-[#5E6E85]/85 bg-white/97 text-[#0B1222] shadow-sm hover:border-[#1D40B5] dark:border-[#64748B]/75 dark:bg-[#131C31]/90 dark:text-[#F1F5F9] dark:hover:border-[#6B8EFF]'
               }`}
             >
               <span
                 dir="ltr"
-                className="font-mono text-[10px] font-medium tabular-nums text-[#526074] dark:text-[#94A3B8]"
+                className="font-mono text-[10px] font-semibold tabular-nums text-[#425166] sm:text-xs dark:text-[#94A3B8]"
               >
                 {node.stageNumber}
               </span>
-              <span className="whitespace-nowrap text-[11px] font-medium">
+              <span className="whitespace-nowrap text-[11px] font-semibold sm:text-[13px]">
                 {nodeCopy.label}
               </span>
             </div>
@@ -193,14 +193,14 @@ export default function JourneyStageMarkers({
             {/* Subtle Neutral Stem + Semantic Pinpoint */}
             <span
               aria-hidden="true"
-              className={`w-px bg-gradient-to-b from-[#74849B]/55 to-[#74849B]/10 transition-all duration-150 dark:from-[#94A3B8]/50 dark:to-[#94A3B8]/10 ${
-                isActive ? 'h-4 opacity-90' : isHighlighted ? 'h-3.5 opacity-70' : 'h-2.5 opacity-40'
+              className={`w-px bg-gradient-to-b from-[#475569]/80 to-[#475569]/20 transition-all duration-150 dark:from-[#94A3B8]/50 dark:to-[#94A3B8]/10 ${
+                isActive ? 'h-4 opacity-95' : isHighlighted ? 'h-3.5 opacity-80' : 'h-2.5 opacity-55'
               }`}
             />
             <span
               aria-hidden="true"
               className={`h-1.5 w-1.5 rounded-full transition-transform duration-150 ${accentStyle.dotBg} ${
-                isHighlighted ? 'scale-125 opacity-100' : 'opacity-75'
+                isHighlighted ? 'scale-125 opacity-100' : 'opacity-85'
               }`}
             />
           </button>

@@ -17,7 +17,7 @@ import StageVisualIcon from './StageVisualIcon';
 interface JourneyCanvasProps {
   progressRef: React.RefObject<number>;
   reducedMotion: boolean;
-  theme: SiteTheme;
+  theme?: SiteTheme;
   onControllerReady?: (controller: JourneyController | null) => void;
   onNodeSelect?: (nodeId: GrowthNodeId) => void;
   onNodeHover?: (nodeId: GrowthNodeId | null) => void;
@@ -42,7 +42,7 @@ function checkWebGLSupport(): boolean {
 export default function JourneyCanvas({
   progressRef,
   reducedMotion,
-  theme,
+  theme = 'dark',
   onControllerReady,
   onNodeSelect,
   onNodeHover,
@@ -111,22 +111,20 @@ export default function JourneyCanvas({
     controllerRef.current?.setTheme(theme);
   }, [theme]);
 
-  const isLight = theme === 'light';
   const canvasAriaLabel =
     lang === 'en'
       ? 'Interactive 3D journey through the seven connected stages of business growth at NOORATEAM'
       : 'تجربه سه‌بعدی تعاملی از مسیر ریبون نوری رشد کسب‌وکار در نوراتیم در هفت ایستگاه متصل تا اکوسیستم یکپارچه';
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]">
-      {/* Soft atmospheric radial glow calibrated for active theme */}
+    <div className="relative h-full w-full overflow-hidden bg-[#0B1120]">
+      {/* Dark atmospheric radial glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0"
         style={{
-          background: isLight
-            ? 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(255, 255, 255, 0.52) 0%, rgba(228, 235, 255, 0.24) 58%, rgba(247, 249, 252, 0) 100%)'
-            : 'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(27, 38, 64, 0.42) 0%, rgba(19, 28, 49, 0.28) 58%, rgba(11, 17, 32, 0) 100%)',
+          background:
+            'radial-gradient(ellipse 74% 62% at 50% 44%, rgba(27, 38, 64, 0.42) 0%, rgba(19, 28, 49, 0.28) 58%, rgba(11, 17, 32, 0) 100%)',
         }}
       />
 

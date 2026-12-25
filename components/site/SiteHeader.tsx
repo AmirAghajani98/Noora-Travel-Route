@@ -52,7 +52,7 @@ export default function SiteHeader() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-30 border-b border-hairline bg-[var(--noora-header-bg)] transition-colors duration-200">
+    <header className="fixed inset-x-0 top-0 z-30 border-b border-hairline bg-[var(--noora-header-bg)] shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-colors duration-200 dark:shadow-none">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:gap-6 sm:px-8 lg:px-12">
         {/* Zone 1: Single-element Brand Wordmark */}
         <Link
@@ -72,7 +72,7 @@ export default function SiteHeader() {
         {/* Zone 2: 5 clean single-line typographic route links */}
         <nav
           aria-label={navCopy.mainNavAria}
-          className="hidden items-center gap-6 text-sm font-medium md:flex lg:gap-7"
+          className="hidden items-center gap-6 text-sm font-semibold md:flex md:text-[15px] lg:gap-7"
         >
           {navLinks.map((link) => {
             const isActive = isLinkActive(link.href, link.matchPrefix);
@@ -82,7 +82,7 @@ export default function SiteHeader() {
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 ${
-                  isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                  isActive ? 'text-ink' : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {link.label}
@@ -107,7 +107,7 @@ export default function SiteHeader() {
             title={navCopy.switchLangAria}
             className="btn-secondary-noora inline-flex h-9 items-center gap-1.5 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 touch-manipulation cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] sm:h-10 sm:px-3"
           >
-            <Globe className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+            <Globe className="h-3.5 w-3.5 shrink-0 text-ink-secondary" aria-hidden="true" />
             <span dir="ltr" className="font-latin text-[11px] font-semibold tracking-wider">
               {navCopy.switchLangLabel}
             </span>
@@ -130,7 +130,7 @@ export default function SiteHeader() {
 
           <Link
             href="/contact"
-            className="btn-cta-noora hidden min-h-10 items-center px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 lg:inline-flex"
+            className="btn-cta-noora hidden min-h-10 items-center px-4 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 lg:inline-flex lg:text-sm"
           >
             {navCopy.startConversation}
           </Link>
@@ -190,7 +190,7 @@ export default function SiteHeader() {
                       onClick={() => setMobileOpen(false)}
                       aria-current={isActive ? 'page' : undefined}
                       className={`flex min-h-12 items-center justify-between py-2.5 text-sm font-medium transition-colors touch-manipulation ${
-                        isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                        isActive ? 'text-ink' : 'text-ink-secondary hover:text-ink'
                       }`}
                     >
                       <span>{link.label}</span>

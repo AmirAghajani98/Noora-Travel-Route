@@ -411,7 +411,7 @@ export default function ContactSection({
               <>
                 <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
                   <span>{copy.embeddedKicker}</span>
-                  <span className="text-ink-muted/40" aria-hidden="true">
+                  <span className="text-ink-muted/75" aria-hidden="true">
                     ·
                   </span>
                   <span className="text-ink-muted">{copy.embeddedKickerSub}</span>
@@ -550,7 +550,7 @@ export default function ContactSection({
                     {submittedSnapshot.readiness !== undefined && (
                       <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-canvas-alt px-4 py-3 text-xs text-ink-secondary">
                         <span>{copy.diagnosticAttachedLabel}</span>
-                        <span className="text-ink-muted/40" aria-hidden="true">
+                        <span className="text-ink-muted/75" aria-hidden="true">
                           ·
                         </span>
                         <span className="font-mono font-medium tabular-nums text-ink">
@@ -558,7 +558,7 @@ export default function ContactSection({
                         </span>
                         {submittedSnapshot.overallDeltaFromMedian !== undefined && (
                           <>
-                            <span className="text-ink-muted/40" aria-hidden="true">
+                            <span className="text-ink-muted/75" aria-hidden="true">
                               ·
                             </span>
                             <span className="tabular-nums text-ink">
@@ -654,13 +654,13 @@ export default function ContactSection({
                               ? { duration: 0 }
                               : { duration: 0.18, ease: EDITORIAL_EASE }
                           }
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent/[0.07] px-3.5 py-2.5 text-xs text-ink-secondary dark:bg-accent/[0.12]"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/45 bg-accent/[0.09] px-3.5 py-2.5 text-xs text-ink-secondary dark:bg-accent/[0.14]"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-ink">
                               {copy.diagnosticAttachedLabel}
                             </span>
-                            <span className="text-ink-muted/40" aria-hidden="true">
+                            <span className="text-ink-muted/75" aria-hidden="true">
                               ·
                             </span>
                             <span className="font-mono tabular-nums text-ink">
@@ -668,7 +668,7 @@ export default function ContactSection({
                             </span>
                             {handoff.overallDeltaFromMedian !== undefined && (
                               <>
-                                <span className="text-ink-muted/40" aria-hidden="true">
+                                <span className="text-ink-muted/75" aria-hidden="true">
                                   ·
                                 </span>
                                 <span dir="ltr" className="font-mono tabular-nums text-ink">
@@ -746,7 +746,7 @@ export default function ContactSection({
                           onChange={(e) => handleFieldChange('name', e.target.value)}
                           onBlur={() => handleFieldBlur('name')}
                           placeholder={copy.namePlaceholder}
-                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
+                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
                         />
                         {nameErrorText && (
                           <p
@@ -780,7 +780,7 @@ export default function ContactSection({
                           onChange={(e) => handleFieldChange('email', e.target.value)}
                           onBlur={() => handleFieldBlur('email')}
                           placeholder="name@company.com"
-                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-left text-sm text-ink placeholder:text-ink-muted/65"
+                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-left text-sm text-ink placeholder:text-ink-muted"
                         />
                         {emailErrorText && (
                           <p
@@ -811,7 +811,7 @@ export default function ContactSection({
                           value={values.company}
                           onChange={(e) => handleFieldChange('company', e.target.value)}
                           placeholder={copy.companyPlaceholder}
-                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
+                          className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
                         />
                       </div>
 
@@ -865,7 +865,7 @@ export default function ContactSection({
                         onChange={(e) => handleFieldChange('message', e.target.value)}
                         onBlur={() => handleFieldBlur('message')}
                         placeholder={copy.messagePlaceholder}
-                        className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
+                        className="soft-dark-input mt-2 block w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
                       />
                       {messageErrorText && (
                         <p

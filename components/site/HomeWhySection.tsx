@@ -23,9 +23,9 @@ export default function HomeWhySection() {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Editorial Thesis Column */}
           <div className="lg:col-span-5">
-            <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
+            <p className="flex items-center gap-2 text-xs font-semibold text-ink-secondary sm:text-sm">
               <span>{homeCopy.whyKicker}</span>
-              <span className="text-ink-muted/40" aria-hidden="true">
+              <span className="text-ink-muted/75" aria-hidden="true">
                 ·
               </span>
               <span className="text-ink-muted">{homeCopy.whyKickerSub}</span>
@@ -33,12 +33,12 @@ export default function HomeWhySection() {
 
             <h2
               id="why-noorateam-heading"
-              className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-ink sm:text-4xl [text-wrap:balance]"
+              className="mt-3 font-display text-2xl font-bold leading-snug tracking-tight text-ink sm:text-4xl [text-wrap:balance]"
             >
               {homeCopy.whyHeading}
             </h2>
 
-            <p className="mt-4 text-sm leading-7 text-ink-secondary sm:text-[15px]">
+            <p className="mt-4 text-sm leading-7 text-ink-secondary sm:text-base sm:leading-8">
               {homeCopy.whyIntro}
             </p>
 
@@ -60,14 +60,14 @@ export default function HomeWhySection() {
             <div className="mt-7 flex flex-wrap items-center gap-5">
               <Link
                 href="/diagnostic"
-                className="btn-primary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                className="btn-primary-noora inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap sm:text-sm"
               >
                 <span>{homeCopy.whyDiagnosticLink}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/about"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap sm:text-sm"
               >
                 <span>{homeCopy.whyAboutLink}</span>
                 <ActionArrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -92,14 +92,14 @@ export default function HomeWhySection() {
                 </div>
 
                 <div className="sm:col-span-10">
-                  <h3 className="font-display text-lg font-semibold text-ink sm:text-xl">
+                  <h3 className="font-display text-lg font-bold text-ink sm:text-xl">
                     {item.title}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-7 text-ink-secondary">
+                  <p className="mt-2.5 text-sm leading-7 text-ink-secondary sm:text-base sm:leading-8">
                     {item.description}
                   </p>
-                  <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    <span className="font-medium text-ink-secondary">
+                  <p className="mt-3 text-xs leading-6 text-ink-muted sm:text-sm">
+                    <span className="font-semibold text-ink-secondary">
                       {homeCopy.keyDeliverable}{' '}
                     </span>
                     {item.deliverable}

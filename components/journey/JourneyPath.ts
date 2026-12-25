@@ -30,18 +30,18 @@ const _summitVioletCore = new THREE.Color(0xf1f5f9);
 const _summitCyanNeon = new THREE.Color(GROWTH_COLORS.secondaryCyanBrightHex);
 const _summitCyanCore = new THREE.Color(0xf1f5f9);
 
-// Light-mode architectural gallery palette (Primary Blue + Secondary Cyan -> AI Violet summit)
+// Light-mode high-contrast architectural slate tunnel palette (Indigo + Cyan -> AI Violet summit)
 const _lightCyanNeon = new THREE.Color(GROWTH_COLORS.primaryBlueHex);
-const _lightCyanCore = new THREE.Color(GROWTH_COLORS.primaryIndigoHex);
-const _lightAmberNeon = new THREE.Color(GROWTH_COLORS.secondaryCyanHex);
-const _lightAmberCore = new THREE.Color(0x00667a);
+const _lightCyanCore = new THREE.Color(0xffffff);
+const _lightAmberNeon = new THREE.Color(0x00a8c6);
+const _lightAmberCore = new THREE.Color(0xe6f8fc);
 const _lightSummitVioletNeon = new THREE.Color(GROWTH_COLORS.aiVioletLightHex);
-const _lightSummitVioletCore = new THREE.Color(GROWTH_COLORS.purpleHex);
+const _lightSummitVioletCore = new THREE.Color(0xf3f0ff);
 const _lightSummitCyanNeon = new THREE.Color(GROWTH_COLORS.primaryBlueHex);
-const _lightSummitCyanCore = new THREE.Color(GROWTH_COLORS.primaryIndigoHex);
+const _lightSummitCyanCore = new THREE.Color(0xffffff);
 
 const _darkShellTint = new THREE.Color(0x131c31);
-const _lightShellTint = new THREE.Color(0xeef2f7);
+const _lightShellTint = new THREE.Color(0x556782);
 
 const _leftGlowScratch = new THREE.Color();
 const _leftCoreScratch = new THREE.Color();
@@ -206,9 +206,9 @@ function createCloudFloorShaderMaterial(options: {
         vec3 darkSoftHalo = vec3(0.18, 0.25, 0.39);
         vec3 darkBase = mix(darkDeepMist, darkSoftHalo, smoothstep(0.32, 0.86, cloud));
 
-        // Daylight neutral mist: cool slate-pearl cloud shadow -> crisp off-white crest
-        vec3 lightDeepMist = vec3(0.84, 0.87, 0.92);
-        vec3 lightSoftHalo = vec3(0.97, 0.98, 0.99);
+        // Daylight rich slate-blue mist for strong corridor depth and contrast
+        vec3 lightDeepMist = vec3(0.24, 0.32, 0.45);
+        vec3 lightSoftHalo = vec3(0.54, 0.64, 0.78);
         vec3 lightBase = mix(lightDeepMist, lightSoftHalo, smoothstep(0.30, 0.84, cloud));
 
         vec3 baseColor = mix(darkBase, lightBase, uLightMode);
@@ -601,7 +601,7 @@ export function createJourneyPath(
 
   const lowerCloudMat = createCloudFloorShaderMaterial({
     opacity: 0.48,
-    lightOpacity: 0.66,
+    lightOpacity: 0.8,
     scale: 1.0,
     driftSpeed: 0.14,
     railUvLeft: (-neonRailOffset + lowerCloudHalfW) / (lowerCloudHalfW * 2),
@@ -611,7 +611,7 @@ export function createJourneyPath(
   });
   const upperCloudMat = createCloudFloorShaderMaterial({
     opacity: 0.28,
-    lightOpacity: 0.44,
+    lightOpacity: 0.58,
     scale: 1.42,
     driftSpeed: 0.24,
     railUvLeft: (-neonRailOffset + upperCloudHalfW) / (upperCloudHalfW * 2),
@@ -667,8 +667,8 @@ export function createJourneyPath(
     phase: 0.0,
     baseOpacity: 0.36,
     pulseOpacity: 0.92,
-    lightBaseOpacity: 0.56,
-    lightPulseOpacity: 0.95,
+    lightBaseOpacity: 0.72,
+    lightPulseOpacity: 1.0,
     isHalo: false,
   });
   const leftNeonHaloMat = createNeonPulseShaderMaterial({
@@ -683,8 +683,8 @@ export function createJourneyPath(
     phase: 0.0,
     baseOpacity: 0.14,
     pulseOpacity: 0.42,
-    lightBaseOpacity: 0.16,
-    lightPulseOpacity: 0.36,
+    lightBaseOpacity: 0.26,
+    lightPulseOpacity: 0.46,
     isHalo: true,
   });
   const rightNeonCoreMat = createNeonPulseShaderMaterial({
@@ -699,8 +699,8 @@ export function createJourneyPath(
     phase: 0.26,
     baseOpacity: 0.36,
     pulseOpacity: 0.92,
-    lightBaseOpacity: 0.56,
-    lightPulseOpacity: 0.95,
+    lightBaseOpacity: 0.72,
+    lightPulseOpacity: 1.0,
     isHalo: false,
   });
   const rightNeonHaloMat = createNeonPulseShaderMaterial({
@@ -715,8 +715,8 @@ export function createJourneyPath(
     phase: 0.26,
     baseOpacity: 0.14,
     pulseOpacity: 0.42,
-    lightBaseOpacity: 0.16,
-    lightPulseOpacity: 0.36,
+    lightBaseOpacity: 0.26,
+    lightPulseOpacity: 0.46,
     isHalo: true,
   });
   ownMaterials.push(leftNeonCoreMat, leftNeonHaloMat, rightNeonCoreMat, rightNeonHaloMat);
@@ -1036,19 +1036,19 @@ export function createJourneyPath(
         lastThemeBlend = lightBlend;
         // Smooth outer cylindrical tunnel finish transition
         tunnelShellMat.color.copy(_darkShellTint).lerp(_lightShellTint, lightBlend);
-        tunnelShellMat.metalness = THREE.MathUtils.lerp(0.72, 0.22, lightBlend);
-        tunnelShellMat.roughness = THREE.MathUtils.lerp(0.44, 0.54, lightBlend);
-        tunnelShellMat.envMapIntensity = THREE.MathUtils.lerp(0.82, 0.72, lightBlend);
+        tunnelShellMat.metalness = THREE.MathUtils.lerp(0.72, 0.46, lightBlend);
+        tunnelShellMat.roughness = THREE.MathUtils.lerp(0.44, 0.42, lightBlend);
+        tunnelShellMat.envMapIntensity = THREE.MathUtils.lerp(0.82, 0.85, lightBlend);
 
         // Entrance portal dual-tone colors per theme
         heroLeftCoreMat.color.copy(_coolCyanCore).lerp(_lightCyanCore, lightBlend);
         heroLeftGlowMat.color.copy(_coolCyanNeon).lerp(_lightCyanNeon, lightBlend);
         heroRightCoreMat.color.copy(_warmAmberCore).lerp(_lightAmberCore, lightBlend);
         heroRightGlowMat.color.copy(_warmAmberNeon).lerp(_lightAmberNeon, lightBlend);
-        heroLeftCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
-        heroRightCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.78, lightBlend);
-        heroLeftGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
-        heroRightGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.16, lightBlend);
+        heroLeftCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.92, lightBlend);
+        heroRightCoreMat.opacity = THREE.MathUtils.lerp(0.88, 0.92, lightBlend);
+        heroLeftGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.28, lightBlend);
+        heroRightGlowMat.opacity = THREE.MathUtils.lerp(0.3, 0.28, lightBlend);
 
         // Summit constellation ring tints
         summitCoreMat.color.copy(_summitCyanCore).lerp(_lightSummitCyanCore, lightBlend);

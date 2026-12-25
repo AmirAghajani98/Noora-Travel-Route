@@ -27,7 +27,7 @@ export default function SiteFooter({ topHref = '#top' }: SiteFooterProps) {
   return (
     <footer className="relative border-t border-hairline bg-canvas py-10 transition-colors duration-200">
       <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
           <Link
             href="/"
             dir="ltr"
@@ -36,19 +36,19 @@ export default function SiteFooter({ topHref = '#top' }: SiteFooterProps) {
           >
             <BrandLogo variant="wordmark" alt="" className="h-[19px] sm:h-[21px]" />
           </Link>
-          <span className="text-ink-muted/40" aria-hidden="true">
+          <span className="text-ink-muted/75" aria-hidden="true">
             ·
           </span>
           <span>{footerCopy.tagline}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-6 text-xs text-ink-secondary">
           <nav aria-label={footerCopy.linksAria} className="flex flex-wrap items-center gap-5">
             {footerLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
+                className="font-medium transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap"
               >
                 {link.label}
               </Link>

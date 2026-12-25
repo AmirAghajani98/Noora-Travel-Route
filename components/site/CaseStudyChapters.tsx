@@ -78,7 +78,7 @@ export default function CaseStudyChapters({
       <div
         role="tablist"
         aria-label={copy.chaptersAria}
-        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline bg-canvas-alt p-1"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline-strong/50 bg-canvas-alt p-1"
       >
         <button
           id="chapter-tab-all"
@@ -89,8 +89,8 @@ export default function CaseStudyChapters({
           onClick={() => handleSelectTab('all')}
           className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
             activeTab === 'all'
-              ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
-              : 'text-ink-muted hover:text-ink'
+              ? 'border border-hairline-strong/60 bg-surface font-semibold text-ink shadow-xs dark:border-[#64748B]/70 dark:bg-[#1B2640] dark:shadow-none'
+              : 'text-ink-secondary hover:text-ink'
           }`}
         >
           {copy.fullView}
@@ -109,11 +109,11 @@ export default function CaseStudyChapters({
               onClick={() => handleSelectTab(chapter.id)}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D40B5] dark:focus-visible:outline-[#6B8EFF] whitespace-nowrap shrink-0 touch-manipulation cursor-pointer ${
                 isSelected
-                  ? 'bg-surface text-ink shadow-xs dark:bg-[#1B2640] dark:shadow-none'
-                  : 'text-ink-muted hover:text-ink'
+                  ? 'border border-hairline-strong/60 bg-surface font-semibold text-ink shadow-xs dark:border-[#64748B]/70 dark:bg-[#1B2640] dark:shadow-none'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
-              <span dir="ltr" className="font-mono text-[11px] tabular-nums opacity-70">
+              <span dir="ltr" className="font-mono text-[11px] tabular-nums text-ink-muted">
                 {chapter.index}
               </span>
               <span>{chapter.shortLabel}</span>

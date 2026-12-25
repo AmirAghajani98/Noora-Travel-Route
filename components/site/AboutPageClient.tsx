@@ -167,7 +167,7 @@ export default function AboutPageClient() {
               <div className="lg:col-span-7">
                 <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
                   <span>{copy.teamKicker}</span>
-                  <span className="text-ink-muted/40" aria-hidden="true">
+                  <span className="text-ink-muted/75" aria-hidden="true">
                     ·
                   </span>
                   <span className="text-ink-muted">{copy.teamKickerSub}</span>

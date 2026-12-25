@@ -74,7 +74,7 @@ export default function CapabilitiesOverview() {
           <div className="lg:col-span-7">
             <p className="flex items-center gap-2 text-xs font-medium text-ink-secondary">
               <span>{homeCopy.servicesKicker}</span>
-              <span className="text-ink-muted/40" aria-hidden="true">
+              <span className="text-ink-muted/75" aria-hidden="true">
                 ·
               </span>
               <span className="text-ink-muted">{homeCopy.servicesKickerSub}</span>
@@ -127,7 +127,7 @@ export default function CapabilitiesOverview() {
                         >
                           {node.stageNumber}
                         </span>
-                        <span className="text-ink-muted/40" aria-hidden="true">
+                        <span className="text-ink-muted/75" aria-hidden="true">
                           ·
                         </span>
                         <span className="truncate font-semibold text-ink">
@@ -170,7 +170,7 @@ export default function CapabilitiesOverview() {
                             {relCopy.label}
                           </button>
                           {relIndex < node.relatedNodes.length - 1 && (
-                            <span className="text-ink-muted/40" aria-hidden="true">
+                            <span className="text-ink-muted/75" aria-hidden="true">
                               ·
                             </span>
                           )}
@@ -213,7 +213,7 @@ export default function CapabilitiesOverview() {
                       >
                         {capstoneNode.stageNumber} / 07
                       </span>
-                      <span className="text-ink-muted/40" aria-hidden="true">
+                      <span className="text-ink-muted/75" aria-hidden="true">
                         ·
                       </span>
                       <span className="font-semibold text-ink">
@@ -247,7 +247,7 @@ export default function CapabilitiesOverview() {
                           {relCopy.label}
                         </button>
                         {relIndex < capstoneNode.relatedNodes.length - 1 && (
-                          <span className="text-ink-muted/40" aria-hidden="true">
+                          <span className="text-ink-muted/75" aria-hidden="true">
                             ·
                           </span>
                         )}

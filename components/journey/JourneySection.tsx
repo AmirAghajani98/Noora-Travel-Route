@@ -22,10 +22,10 @@ const JourneyCanvas = dynamic(() => import('./JourneyCanvas'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex h-full w-full items-center justify-center bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]"
+      className="flex h-full w-full items-center justify-center bg-[#0B1120]"
       aria-busy="true"
     >
-      <div className="h-12 w-12 animate-spin rounded-full border border-[#74849B]/35 border-t-accent dark:border-[#64748B]/45" />
+      <div className="h-12 w-12 animate-spin rounded-full border border-[#64748B]/45 border-t-[#6B8EFF]" />
     </div>
   ),
 });
@@ -173,7 +173,7 @@ export default function JourneySection() {
   const touchStartedAtBottomExitRef = useRef<boolean>(false);
   const touchStartedAtTopHeroRef = useRef<boolean>(false);
 
-  const { lang, theme, isRtl } = useSitePreferences();
+  const { lang, isRtl } = useSitePreferences();
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<GrowthNodeId | null>(null);
@@ -885,12 +885,13 @@ export default function JourneySection() {
   return (
     <section
       id="journey"
+      data-theme="dark"
       ref={trackRef}
       aria-label={UI_COPY[lang].journey.sectionAria}
       className={
         reducedMotion
-          ? 'relative h-[92vh] min-h-[640px] w-full bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120]'
-          : 'relative h-[520vh] w-full bg-[#F7F9FC] transition-colors duration-300 dark:bg-[#0B1120] md:h-[620vh]'
+          ? 'dark relative h-[92vh] min-h-[640px] w-full bg-[#0B1120]'
+          : 'dark relative h-[520vh] w-full bg-[#0B1120] md:h-[620vh]'
       }
     >
       <div
@@ -901,7 +902,7 @@ export default function JourneySection() {
         <JourneyCanvas
           progressRef={progressRef}
           reducedMotion={reducedMotion}
-          theme={theme}
+          theme="dark"
           onControllerReady={handleControllerReady}
           onNodeSelect={handleNodeSelect}
           onNodeHover={setHoveredNodeId}

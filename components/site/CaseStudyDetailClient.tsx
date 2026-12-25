@@ -213,7 +213,7 @@ export default function CaseStudyDetailClient({ slug }: CaseStudyDetailClientPro
                   </blockquote>
                   <figcaption className="mt-4 text-xs text-ink-muted">
                     <span className="font-semibold text-ink-secondary">{study.quote.author}</span>
-                    <span className="mx-2 text-ink-muted/40" aria-hidden="true">
+                    <span className="mx-2 text-ink-muted/75" aria-hidden="true">
                       ·
                     </span>
                     <span>{study.quote.role}</span>
